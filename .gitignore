@@ -434,3 +434,8 @@ cython_debug/
 *.lnk
 
 # End of .gitignore
+# Next and Playwright
+next-env.d.ts
+*.tsbuildinfo
+/playwright-report/
+*.sqlite-*

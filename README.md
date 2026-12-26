@@ -1,56 +1,75 @@
 # SmartBank
 
-SmartBank is a PHP banking application maintained by [pisethSe](https://github.com/pisethSe). This repository imports [sisovin/smart-bank-system at 4d3fbfa](https://github.com/sisovin/smart-bank-system/tree/4d3fbfa) with original commit authors retained. The source repository's tracked `.env` was excluded from the imported history. Use fresh local keys.
+[pisethSe](https://github.com/pisethSe) maintains this local banking application. It uses Laravel 13.49 with SQLite, Next.js 16.5 with TypeScript, and Tailwind CSS 4. The [original design audit](UI-AUDIT.md) explains the balance-first layout.
 
-**Fresh installation limitation.** The supplied [database.sql](database.sql#L25) lacks `sessions.refresh_token_hash` and `sessions.revoked`. [Sign-in](app/controllers/AuthController.php#L123) writes the former and [session verification](app/middleware/AuthMiddleware.php#L23) reads the latter. Valid credentials against that schema lead to a service-unavailable response. The schema is unchanged and this repository includes no migration. Use a compatible development database to test signed-in pages.
+## Run locally
 
-## Local setup
-
-Use PHP 8.4+ with PDO MySQL, mysqli, mbstring, GD and Argon2id support, Composer, Node.js with npm, and a local MySQL-compatible database. PHP needs a writable session directory for form protection and one-time messages. Keep the web root at `public/`.
+Use PHP 8.3 or later with PDO SQLite, mbstring, DOM, XML and Argon2id support, Composer 2, and Node.js 22.13 or later with npm. The tested environment used PHP 8.4 and Node.js 24. Use a separate SQLite database for each local installation.
 
 ```sh
 git clone https://github.com/pisethSe/smart-bank-system.git
 cd smart-bank-system
-composer install
 npm ci
+cd backend
+composer install
 cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
+php artisan migrate
+cd ..
 ```
 
-Set the database connection, unique keys and `APP_URL=http://127.0.0.1:8000` in `.env`. To inspect the supplied schema in a fresh, disposable database, run `mysql -u YOUR_LOCAL_USER -p < database.sql`. The SQL selects `smart_bank_system`. The sample scripts contain fixed role IDs that differ from the schema, and the investor email can collide with seeded records. Check role assignments by name before using test fixtures.
+To explore funded accounts and the investor portal, run this optional command once on a new database. Enter a local demo password of at least 12 characters at the Bash prompt. The seeder creates `customer1` and `investor1` with that password. The customer has a savings account and a checking account. Try transferring between them using the destination account number shown in Accounts.
 
-```sh
-npm run build-prod
-php -S 127.0.0.1:8000 -t public
+```bash
+read -rs -p 'Local demo password: ' DEMO_PASSWORD
+DEMO_PASSWORD="$DEMO_PASSWORD" php backend/artisan db:seed
+unset DEMO_PASSWORD
 ```
 
-Open [SmartBank locally](http://127.0.0.1:8000/). Use `npm run build-dev` for readable CSS or `npm run dev` while editing styles. The Tailwind input is `resources/css/input.css`. Both builds write the file served from `public/assets/css/main.css`.
+From the project root run `npm run api` in one terminal and `npm run dev -- --hostname 127.0.0.1` in another. Open [SmartBank](http://127.0.0.1:3000). Keep the same hostname for sign-in and recovery links. Next.js proxies `/api` to Laravel on port 8000. To change the addresses, set `APP_URL` in `backend/.env` to the public frontend origin and `API_ORIGIN` in the Next.js environment to the private API origin before starting or building.
 
-## What works with a compatible database
+## What works locally
 
-- Visitors can register for an initial, zero-balance savings account and sign in.
-- Customers can switch accounts, review balances, inspect receipt details, browse transaction history and compare deposit minimums.
-- Investors can browse the existing example financial data, check assumptions in a compound-growth calculator and filter a document list. The examples are unsuitable for investment decisions.
-- Signed-in users can update their profiles and sign out. Pages use the existing database session and role checks.
+- **Access** — Register, sign in, edit your profile, reset a password and sign out. Laravel handles sessions, role checks, throttling and CSRF protection. The default mail driver writes reset links to `backend/storage/logs/laravel.log`. Keep this file private. Email delivery needs a configured mail transport.
+- **Banking** — New customers start with a zero-balance savings account. Additional accounts require funding from an existing active account. Transfers only move balances within the local SmartBank database. The ledger stores integer cents and records both sides of a transfer in one transaction. Repeating an identical request reference returns the prior result.
+- **Activity** — Select an account, search, filter, sort or page through transactions. These selections survive reloads. Expand a row for the reference, amounts and a transparent PNG receipt.
+- **Investor tools** — Explore the example revenue series with the pointer, slider or arrow keys. Download a transparent SVG or the sample CSV. Adjust investment assumptions, filter the report index or save a partnership application locally. The original project supplies illustrative figures and document names only. Live feeds, verified compliance evidence and the underlying report files are unavailable.
+- **Interaction** — Press feedback, tab selection and chart tracking use spring motion with the operating system's reduced-motion preference. The application keeps the native pointer.
 
-## Limits
+## Verify
 
-- The transfer controller is empty. Additional funded accounts lack a working public submission path and account agreement. The original store method also references `audit_log` while the schema defines `audit_logs`. No new money movement has been enabled.
-- Password resets, public inquiries, verified compliance documents and downloadable reports have no working service or files. The existing partnership endpoint only logs submissions. The interface does not request application data.
-- Staff, manager and admin tools described in the original planning material are incomplete. `config/routes.php` contains declarations without a public dispatcher. The implemented pages use PHP entry points under `public/`.
-- This is a development project. Use test records only. Security, legal and regulatory review remain necessary before handling real banking information.
+See [the verification report](VERIFICATION.md) for the tested environment, results and limitations.
 
-## Checks
+After setup, stop local servers so ports 8000 and 3100 are available. Use the default API origin for browser tests. Install the Playwright browser once with `npx playwright install chromium` or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed Chromium executable.
 
 ```sh
+cd backend
 composer validate --no-check-publish
-composer check-platform-reqs --no-dev
-git ls-files -z -- '*.php' | xargs -0 -n1 php -l
-node --check public/assets/js/main.js
-npm run build-prod
+composer check-platform-reqs
+composer lint
+composer test
+cd ..
+npm test
+npm run lint
+npm run format:check
+npm run typecheck
+npm run build
+npm run test:e2e
 ```
 
-See [the UI review](UI-AUDIT.md) for browser coverage and known gaps. [Report an issue](https://github.com/pisethSe/smart-bank-system/issues) without posting credentials or customer data.
+Use `composer format` inside `backend` and `npm run format` at the root for automatic fixes. PHPUnit uses in-memory SQLite. The browser suite starts the production build with a local Laravel server, a temporary seeded database and a temporary application key. It runs with automatic retries disabled.
+
+## Migration notes
+
+The [previous PHP version](https://github.com/pisethSe/smart-bank-system/tree/6593670ed18c6b47fa8dd5f531df508baabfd427) expected `sessions.refresh_token_hash` and `sessions.revoked`, which the supplied MySQL schema lacks. The historical [database.sql](database.sql) and [inserts.sql](inserts.sql) are unchanged. The new installation uses [Laravel migrations](backend/database/migrations) and Laravel database sessions. Existing MySQL records and sessions are not imported. Keep the project root private and serve only through Next.js and Laravel.
+
+Legacy page links redirect to the corresponding Next.js screens. Investor requests for `financial-data`, `documents` and `submit-application` redirect to the Laravel API. API clients must obtain the session cookie and CSRF token via `GET /api/session` and pass the token as `X-CSRF-TOKEN` on writes. See [the API routes](backend/routes/web.php) and [browser client](src/lib/api.ts).
+
+Use test data only. The application has no external payment or settlement integration. A real banking deployment requires independent security and compliance review.
 
 ## Attribution and licensing
 
-The upstream README and Composer metadata specify MIT. The npm manifest specifies ISC. The imported revision has no standalone license file. Both declarations and original contributor credits are retained pending clarification from upstream.
+This repository imports [sisovin/smart-bank-system at 4d3fbfa](https://github.com/sisovin/smart-bank-system/tree/4d3fbfa) with original authors retained. The source repository's tracked `.env` was excluded from the imported history. Generate fresh local keys.
+
+The upstream README and Composer metadata specify MIT. The npm manifest specifies ISC. The imported revision has no standalone license file. Both declarations and original contributor credits are retained pending clarification from upstream. [Report an issue](https://github.com/pisethSe/smart-bank-system/issues) without posting credentials or customer data.

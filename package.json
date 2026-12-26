@@ -1,28 +1,43 @@
 {
   "name": "smart-bank-system",
-  "version": "1.0.0",
-  "description": "A full-stack banking system built with PHP 8.4+, MySQL, Tailwind CSS, and JavaScript.",
-  "main": "index.js",
-  "directories": {
-    "test": "tests"
+  "version": "2.0.0",
+  "private": true,
+  "repository": "github:pisethSe/smart-bank-system",
+  "license": "ISC",
+  "engines": {
+    "node": ">=22.13"
   },
   "scripts": {
-    "dev": "tailwindcss -i ./resources/css/input.css -o ./public/assets/css/main.css --watch",
-    "build-prod": "tailwindcss -i ./resources/css/input.css -o ./public/assets/css/main.css --minify",
-    "build-dev": "tailwindcss -i ./resources/css/input.css -o ./public/assets/css/main.css",
-    "prod": "npm run build-prod"
-  },
-  "keywords": [],
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/pisethSe/smart-bank-system.git"
-  },
-  "license": "ISC",
-  "type": "commonjs",
-  "devDependencies": {
-    "tailwindcss": "^4.1.18"
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "api": "php backend/artisan serve --host=127.0.0.1 --port=8000",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint src tests next.config.ts playwright.config.ts *.mjs --max-warnings=0",
+    "format": "prettier --write src tests *.mjs *.ts package.json tsconfig.json",
+    "format:check": "prettier --check src tests *.mjs *.ts package.json tsconfig.json",
+    "test": "node --experimental-strip-types --test tests/unit/*.test.ts",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@tailwindcss/cli": "^4.1.18"
-  }
+    "lucide-react": "^1.96.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "postcss": "^8.5.35",
+    "prettier": "^3.10.3",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^6.0.3"
+  },
+  "type": "module"
 }

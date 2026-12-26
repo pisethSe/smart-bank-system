@@ -1,5 +1,7 @@
 # SmartBank UI and usability audit
 
+> This historical review covers the [previous PHP and MySQL application](https://github.com/pisethSe/smart-bank-system/tree/6593670ed18c6b47fa8dd5f531df508baabfd427). Its file paths, screenshots, test results and session limitation refer to that version. See the [current setup and verification instructions](README.md) for Laravel, SQLite and Next.js.
+
 **Decision** — Balance first, option A. The customer sees an account and balance, then recent payments and deposits. At 1280 × 800 the balance now ends at 321 px and the first transaction at 575 px. Previously the balance ended at 807 px and the activity heading started at 935 px.
 
 **Release status** — The interface was verified locally. A new installation using the supplied database cannot complete sign-in. The owner chose to keep the schema unchanged. No migration, deployment, production connection or actual movement of funds was part of this work.
