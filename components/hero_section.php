@@ -54,8 +54,7 @@
                     </a>
                     <a href="#features"
                        class="group bg-transparent border-2 border-white text-white hover:bg-white hover:text-indigo-600 px-8 py-4 rounded-2xl text-lg font-bold transition-all duration-300 transform hover:scale-105 flex items-center justify-center">
-                        <i class="fas fa-play-circle mr-3 group-hover:animate-pulse"></i>
-                        Watch Demo
+                        View features
                     </a>
                 </div>
 
@@ -92,7 +91,7 @@
                                     </div>
                                     <div class="flex flex-col">
                                         <h1 class="text-xl font-bold text-gray-900 text-sm">SmartBank</h1>
-                                        <p class="text-xs text-gray-900 hidden sm:block">Secure Banking</p>>
+                                        <p class="text-xs text-gray-900 hidden sm:block">Secure Banking</p>
                                     </div>
                                 </div>
                                 <i class="fas fa-wifi text-gray-400 text-xs"></i>

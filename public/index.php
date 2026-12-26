@@ -32,13 +32,6 @@ $currentPath = $_SERVER['REQUEST_URI'] ?? '';
         .nav-link:hover {
             transform: translateY(-1px);
         }
-        .mobile-menu {
-            transform: translateX(-100%);
-            transition: transform 0.3s ease;
-        }
-        .mobile-menu.open {
-            transform: translateX(0);
-        }
         .dropdown-menu {
             opacity: 0;
             visibility: hidden;
@@ -50,12 +43,15 @@ $currentPath = $_SERVER['REQUEST_URI'] ?? '';
             visibility: visible;
             transform: translateY(0);
         }
+        html { scroll-padding-top: 5rem; }
+        #investor-portal:target { display: block; }
     </style>
 </head>
 <body class="bg-gray-50">
 
 <?php include '../resources/templates/header.php'; ?>
 
+<main>
 <!-- Hero Section -->
 <?php require_once '../components/hero_section.php'; ?>
 
@@ -76,111 +72,7 @@ $currentPath = $_SERVER['REQUEST_URI'] ?? '';
 <!-- Investor Portal Section (Hidden by default, shown when clicked) -->
 <?php require_once '../components/investor_portal.php'; ?>
 
-<!-- Landing Page Specific JavaScript -->
-
-<script>
-    // Smooth scrolling for anchor links
-    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-        anchor.addEventListener('click', function (e) {
-            e.preventDefault();
-            const targetId = this.getAttribute('href');
-            if(targetId === '#') return;
-
-            const targetElement = document.querySelector(targetId);
-            if(targetElement) {
-                // Show investor portal if that's the target
-                if(targetId === '#investor-portal') {
-                    targetElement.classList.remove('hidden');
-                    targetElement.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                } else {
-                    window.scrollTo({
-                        top: targetElement.offsetTop - 80,
-                        behavior: 'smooth'
-                    });
-                }
-            }
-        });
-    });
-
-    // Intersection Observer for animations
-    if ('IntersectionObserver' in window) {
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('animate-fade-in');
-                }
-            });
-        }, observerOptions);
-
-        // Observe sections for animation
-        document.querySelectorAll('section > div').forEach(section => {
-            observer.observe(section);
-        });
-    }
-
-    // Add loading animation for CTA buttons
-    document.querySelectorAll('.group').forEach(button => {
-        button.addEventListener('click', function() {
-            if(this.href && !this.href.includes('#')) {
-                this.innerHTML += '<span class="ml-2"><i class="fas fa-spinner fa-spin"></i></span>';
-            }
-        });
-    });
-
-    // Hero section parallax effect (subtle)
-    window.addEventListener('scroll', function() {
-        const scrolled = window.pageYOffset;
-        const hero = document.querySelector('#home');
-        if(hero) {
-            hero.style.transform = `translateY(${scrolled * 0.5}px)`;
-        }
-    });
-
-    // Add some custom CSS animations
-    const style = document.createElement('style');
-    style.textContent = `
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(30px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .animate-fade-in {
-            animation: fade-in 0.8s ease-out forwards;
-        }
-
-        /* Enhanced hover effects */
-        .hover-lift:hover {
-            transform: translateY(-8px) scale(1.02);
-        }
-
-        /* Gradient text animation */
-        .gradient-text {
-            background-size: 200% 200%;
-            animation: gradient-shift 3s ease infinite;
-        }
-
-        @keyframes gradient-shift {
-            0%, 100% { background-position: 0% 50%; }
-            50% { background-position: 100% 50%; }
-        }
-
-        /* Mobile optimizations */
-        @media (max-width: 768px) {
-            .hover-lift:hover {
-                transform: none;
-            }
-        }
-    `;
-    document.head.appendChild(style);
-</script>
+</main>
 <?php include '../resources/templates/footer.php'; ?>
 </body>
 </html>

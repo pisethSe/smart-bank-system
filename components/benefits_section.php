@@ -116,7 +116,7 @@
         </div>
 
         <!-- For Investors -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
+        <div id="investors" class="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
             <div class="order-2 lg:order-1 relative">
                 <div class="bg-gradient-to-br from-secondary/10 to-green-50 p-8 rounded-3xl">
                     <div class="bg-white p-6 rounded-2xl shadow-2xl">

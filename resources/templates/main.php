@@ -46,13 +46,6 @@ $currentPath = $_SERVER['REQUEST_URI'] ?? '';
         .nav-link:hover {
             transform: translateY(-1px);
         }
-        .mobile-menu {
-            transform: translateX(-100%);
-            transition: transform 0.3s ease;
-        }
-        .mobile-menu.open {
-            transform: translateX(0);
-        }
         .dropdown-menu {
             opacity: 0;
             visibility: hidden;
@@ -100,27 +93,10 @@ $currentPath = $_SERVER['REQUEST_URI'] ?? '';
         <?php endif; ?>
 
         <!-- Page Content -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
     </main>
 
-    <!-- JavaScript for Mobile Menu and Dropdown -->
+    <!-- Dropdown and page interactions -->
     <script>
-        // Mobile Menu Toggle
-        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
-        const closeMobileMenu = document.getElementById('closeMobileMenu');
-        const mobileMenu = document.getElementById('mobileMenu');
-        const mobileOverlay = document.getElementById('mobileOverlay');
-
-        function toggleMobileMenu() {
-            mobileMenu.classList.toggle('open');
-            mobileOverlay.classList.toggle('open');
-            document.body.classList.toggle('overflow-hidden');
-        }
-
-        mobileMenuBtn.addEventListener('click', toggleMobileMenu);
-        closeMobileMenu.addEventListener('click', toggleMobileMenu);
-        mobileOverlay.addEventListener('click', toggleMobileMenu);
-
         // User Dropdown Toggle
         const userMenuBtn = document.getElementById('userMenuBtn');
         const userDropdown = document.getElementById('userDropdown');

@@ -1,5 +1,17 @@
+<?php
+$home = htmlspecialchars(rtrim(BASE_URL, '/') . '/', ENT_QUOTES, 'UTF-8');
+$publicLinks = [
+    '' => 'Home',
+    '#features' => 'Features',
+    '#customers' => 'Customers',
+    '#investors' => 'Investors',
+    '#security' => 'Security',
+    '#about' => 'About',
+    '#contact' => 'Contact',
+];
+?>
     <!-- Header -->
-    <header class="bg-green-600 shadow-lg sticky top-0 z-50">
+    <header class="site-header sticky top-0 z-50">
         <div class="w-full mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
                 <!-- Logo and Brand -->
@@ -10,13 +22,12 @@
                         </div>
                         <div>
                             <h1 class="text-xl font-bold text-white"><?php echo APP_NAME; ?></h1>
-                            <p class="text-xs text-blue-600 hidden sm:block">Secure Banking</p>
                         </div>
                     </a>
                 </div>
 
                 <!-- Desktop Navigation -->
-                <nav class="hidden md:flex items-center space-x-8">
+                <nav class="site-links items-center">
                     <?php if ($currentUser): ?>
                         <!-- Authenticated User Navigation -->
                         <?php if ($currentUser['role'] === 'customer'): ?>
@@ -55,41 +66,9 @@
                             </a>
                         <?php endif; ?>
                     <?php else: ?>
-                        <!-- Public Navigation -->
-                        <a href="<?php echo BASE_URL; ?>"
-                           class="nav-link px-3 py-2 text-sm font-medium <?php echo $currentPath === '/' || $currentPath === '' ? 'text-white border-b-2 border-white' : 'text-green-100 hover:text-white'; ?>">
-                            <i class="fas fa-home mr-1"></i>Home
-                        </a>
-                         <!--Features -->
-                        <a href="<?php echo BASE_URL; ?>features"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-star mr-1"></i>Features
-                        </a>
-                        <!--Customers -->
-                        <a href="<?php echo BASE_URL; ?>customers"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-user-circle mr-1"></i>Customers
-                        </a>
-                        <!--Investors -->
-                        <a href="<?php echo BASE_URL; ?>investors"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-hand-holding-usd mr-1"></i>Investors
-                        </a>
-                         <!--Security -->
-                        <a href="<?php echo BASE_URL; ?>security"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-shield-alt mr-1"></i>Security
-                        </a>
-                         <!--About -->
-                        <a href="<?php echo BASE_URL; ?>about"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-info-circle mr-1"></i>About
-                        </a>
-                            <!--Contact -->
-                        <a href="<?php echo BASE_URL; ?>contact"
-                           class="nav-link px-3 py-2 text-sm font-medium text-green-100 hover:text-white">
-                            <i class="fas fa-envelope mr-1"></i>Contact
-                        </a>
+                        <?php foreach ($publicLinks as $fragment => $label): ?>
+                            <a href="<?= $home . $fragment ?>" class="px-3 py-2 text-sm font-medium"><?= $label ?></a>
+                        <?php endforeach; ?>
                     <?php endif; ?>
                 </nav>
 
@@ -128,20 +107,21 @@
                         </div>
                     <?php else: ?>
                         <!-- Auth Buttons -->
-                        <div class="hidden sm:flex items-center space-x-3">
+                        <div class="site-actions hidden sm:flex items-center space-x-3">
                             <a href="login.php"
                                class="px-4 py-2 text-sm font-medium text-white hover:text-green-300 transition duration-200 border border-white rounded-lg hover:bg-white hover:text-green-600">
-                                Sign In
+                                Sign in
                             </a>
                             <a href="register.php"
                                class="bg-white text-green-600 px-4 py-2 rounded-lg text-sm font-medium hover:bg-green-300 transform hover:-translate-y-0.5 transition duration-200">
-                                Open Account
+                                Open account
                             </a>
                         </div>
                     <?php endif; ?>
 
                     <!-- Mobile menu button -->
-                    <button id="mobileMenuBtn" class="md:hidden p-2 rounded-md text-white hover:text-green-300 hover:bg-green-700 focus:outline-none">
+                    <button id="mobileMenuBtn" type="button" aria-label="Open menu" aria-haspopup="dialog"
+                            aria-controls="mobileMenu" class="p-2 rounded-md text-white hover:bg-green-700">
                         <i class="fas fa-bars text-xl"></i>
                     </button>
                 </div>
@@ -149,7 +129,7 @@
         </div>
 
         <!-- Mobile Navigation Menu -->
-        <div id="mobileMenu" class="mobile-menu md:hidden fixed inset-y-0 left-0 w-64 bg-white shadow-xl z-40 transform -translate-x-full">
+        <dialog id="mobileMenu" aria-label="Navigation" class="bg-white">
             <div class="flex flex-col h-full">
                 <!-- Mobile Header -->
                 <div class="flex items-center justify-between p-4 border-b border-gray-200">
@@ -159,7 +139,7 @@
                         </div>
                         <span class="font-bold text-gray-900"><?php echo APP_NAME; ?></span>
                     </div>
-                    <button id="closeMobileMenu" class="p-2 rounded-md text-gray-500 hover:text-gray-700">
+                    <button type="button" aria-label="Close menu" id="closeMobileMenu" class="p-2 rounded-md text-gray-500 hover:text-gray-700">
                         <i class="fas fa-times text-xl"></i>
                     </button>
                 </div>
@@ -217,35 +197,56 @@
                             </form>
                         </div>
                     <?php else: ?>
-                        <!-- Mobile Public Navigation -->
-                        <a href="<?php echo BASE_URL; ?>" class="flex items-center px-3 py-3 text-gray-700 rounded-lg hover:bg-gray-100 hover:text-primary">
-                            <i class="fas fa-home mr-3"></i>Home
-                        </a>
-                        <a href="#features" class="flex items-center px-3 py-3 text-gray-700 rounded-lg hover:bg-gray-100 hover:text-primary">
-                            <i class="fas fa-star mr-3"></i>Features
-                        </a>
-                        <a href="#about" class="flex items-center px-3 py-3 text-gray-700 rounded-lg hover:bg-gray-100 hover:text-primary">
-                            <i class="fas fa-info-circle mr-3"></i>About
-                        </a>
-                        <a href="#contact" class="flex items-center px-3 py-3 text-gray-700 rounded-lg hover:bg-gray-100 hover:text-primary">
-                            <i class="fas fa-envelope mr-3"></i>Contact
-                        </a>
+                        <?php foreach ($publicLinks as $fragment => $label): ?>
+                            <a href="<?= $home . $fragment ?>" class="block px-3 py-3 text-gray-700 rounded-lg hover:bg-gray-100"><?= $label ?></a>
+                        <?php endforeach; ?>
 
                         <div class="pt-4 mt-4 border-t border-gray-200 space-y-2">
                             <a href="login.php" class="block px-3 py-3 text-center bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
-                                Sign In
+                                Sign in
                             </a>
-                            <a href="register.php" class="block px-3 py-3 text-center bg-white text-green-600 rounded-lg hover:bg-green-50 border border-green-600">
-                                Open Account
+                            <a href="register.php" class="block px-3 py-3 text-center bg-white text-gray-900 rounded-lg hover:bg-gray-100 border border-gray-300">
+                                Open account
                             </a>
                         </div>
                     <?php endif; ?>
                 </nav>
             </div>
-        </div>
-
-        <!-- Mobile Menu Overlay -->
-        <div id="mobileOverlay" class="mobile-menu md:hidden fixed inset-0 bg-black bg-opacity-50 z-30 -translate-x-full"></div>
+        </dialog>
     </header>
-
-    
+    <style>
+        .site-header { container-type: inline-size; background: #047857; }
+        .site-links { display: none; gap: .5rem; }
+        .site-links a, .site-actions a { white-space: nowrap; }
+        .site-links a { color: white; }
+        .site-links a:hover { text-decoration: underline; text-underline-offset: .25rem; }
+        .site-actions a { min-height: 44px; display: flex; align-items: center; }
+        .site-actions a:last-child { color: #065f46; }
+        .site-actions a:hover { background: #ecfdf5; color: #065f46; }
+        .site-header :focus-visible { outline: 2px solid white; outline-offset: 3px; }
+        #mobileMenu :focus-visible { outline-color: #1e3a8a; }
+        #mobileMenuBtn, #closeMobileMenu { min-width: 44px; min-height: 44px; }
+        #mobileMenu { inset: 0 auto 0 0; width: min(20rem, 90vw); height: 100%; max-height: 100%; margin: 0; }
+        #mobileMenu::backdrop { background: rgb(15 23 42 / 45%); }
+        html:has(#mobileMenu[open]) { overflow: hidden; }
+        @container (min-width: 80rem) {
+            .site-links { display: flex; }
+            #mobileMenuBtn { display: none; }
+        }
+    </style>
+    <script>
+        (() => {
+            const menu = document.getElementById('mobileMenu');
+            const trigger = document.getElementById('mobileMenuBtn');
+            trigger.addEventListener('click', () => menu.showModal());
+            document.getElementById('closeMobileMenu').addEventListener('click', () => menu.close());
+            menu.addEventListener('click', event => {
+                if (event.target.closest('a') || event.clientX > menu.getBoundingClientRect().right) {
+                    menu.close();
+                }
+            });
+            new ResizeObserver(() => {
+                if (menu.open && !trigger.getClientRects().length) menu.close();
+            }).observe(trigger);
+        })();
+    </script>

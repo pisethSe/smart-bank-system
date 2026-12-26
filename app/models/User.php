@@ -69,7 +69,7 @@ class User {
         return $stmt->execute([
             ':username' => $username,
             ':ip' => $ip,
-            ':success' => $success
+            ':success' => (int) $success
         ]);
     }
     

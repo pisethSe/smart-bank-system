@@ -1,6 +1,3 @@
-        </div> <!-- End page content -->
-    </main>
-
     <!-- Footer -->
     <footer class="bg-gray-900 text-white relative overflow-hidden">
         <!-- Background Pattern -->
@@ -13,7 +10,7 @@
             <div class="py-12 lg:py-16">
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-12">
                     <!-- Company Info & Branding -->
-                    <div class="lg:col-span-4 space-y-6">
+                    <div id="about" class="lg:col-span-4 space-y-6">
                         <div class="flex items-center space-x-3">
                             <div class="bg-gradient-to-r from-primary to-secondary p-3 rounded-full border-2 border-blue-600 shadow-lg">
                                 <i class="fas fa-university text-white text-2xl"></i>
@@ -72,11 +69,11 @@
                                 <i class="fas fa-home mr-2 text-primary opacity-0 group-hover:opacity-100 transition-opacity"></i>
                                 Home
                             </a>
-                            <a href="#about" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
+                            <a href="<?= $home ?>#about" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
                                 <i class="fas fa-info-circle mr-2 text-primary opacity-0 group-hover:opacity-100 transition-opacity"></i>
                                 About Us
                             </a>
-                            <a href="#features" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
+                            <a href="<?= $home ?>#features" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
                                 <i class="fas fa-star mr-2 text-primary opacity-0 group-hover:opacity-100 transition-opacity"></i>
                                 Features
                             </a>
@@ -84,7 +81,7 @@
                                 <i class="fas fa-briefcase mr-2 text-primary opacity-0 group-hover:opacity-100 transition-opacity"></i>
                                 Careers
                             </a>
-                            <a href="#contact" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
+                            <a href="<?= $home ?>#contact" class="block text-gray-400 hover:text-white transition-colors duration-200 text-sm group">
                                 <i class="fas fa-envelope mr-2 text-primary opacity-0 group-hover:opacity-100 transition-opacity"></i>
                                 Contact
                             </a>
@@ -151,29 +148,15 @@
                         </nav>
                     </div>
 
-                    <!-- Contact & Newsletter -->
+                    <!-- Contact -->
                     <div class="lg:col-span-2 space-y-6">
                         <h3 class="text-lg font-semibold text-white relative">
-                            Stay Connected
+                            Contact
                             <span class="absolute -bottom-1 left-0 w-8 h-0.5 bg-gradient-to-r from-primary to-secondary"></span>
                         </h3>
 
-                        <!-- Newsletter Signup -->
-                        <div class="space-y-3">
-                            <p class="text-gray-400 text-sm">Get the latest updates and offers</p>
-                            <form class="space-y-3">
-                                <div class="relative">
-                                    <input type="email" placeholder="Enter your email"
-                                           class="w-full px-4 py-2 bg-gray-800 border border-gray-700 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm">
-                                    <button type="submit" class="absolute right-2 top-1/2 transform -translate-y-1/2 bg-primary hover:bg-blue-700 px-3 py-1 rounded text-xs font-medium transition-colors">
-                                        <i class="fas fa-paper-plane"></i>
-                                    </button>
-                                </div>
-                            </form>
-                        </div>
-
                         <!-- Contact Info -->
-                        <div class="space-y-2 text-sm text-gray-400">
+                        <div id="contact" class="space-y-2 text-sm text-gray-400">
                             <div class="flex items-center space-x-2">
                                 <i class="fas fa-phone text-primary"></i>
                                 <span>1-800-SMARTBANK</span>
@@ -310,84 +293,6 @@
             alert('Need help? Contact our support team at 1-800-SMARTBANK or support@smartbank.com');
         });
 
-        // Add loading states for forms
-        document.addEventListener('DOMContentLoaded', function() {
-            const forms = document.querySelectorAll('form');
-            forms.forEach(form => {
-                form.addEventListener('submit', function(e) {
-                    const submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
-                    if (submitBtn && !submitBtn.disabled) {
-                        submitBtn.disabled = true;
-                        const originalText = submitBtn.innerHTML;
-                        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Processing...';
-
-                        // Re-enable after 10 seconds as fallback
-                        setTimeout(() => {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }, 10000);
-                    }
-                });
-            });
-        });
-
-        // Newsletter form handling
-        document.addEventListener('DOMContentLoaded', function() {
-            const newsletterForm = document.querySelector('form');
-            if (newsletterForm) {
-                newsletterForm.addEventListener('submit', function(e) {
-                    e.preventDefault();
-                    const emailInput = this.querySelector('input[type="email"]');
-                    const submitBtn = this.querySelector('button[type="submit"]');
-
-                    if (emailInput && emailInput.value) {
-                        // Here you would typically send the email to your backend
-                        submitBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Subscribed!';
-                        submitBtn.classList.add('bg-green-600', 'hover:bg-green-700');
-                        submitBtn.disabled = true;
-
-                        // Reset after 3 seconds
-                        setTimeout(() => {
-                            submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i>';
-                            submitBtn.classList.remove('bg-green-600', 'hover:bg-green-700');
-                            submitBtn.disabled = false;
-                            emailInput.value = '';
-                        }, 3000);
-                    }
-                });
-            }
-        });
-
-        // Smooth transitions for page loads
-        document.addEventListener('DOMContentLoaded', function() {
-            document.body.classList.add('opacity-0');
-            setTimeout(() => {
-                document.body.classList.remove('opacity-0');
-                document.body.classList.add('transition-opacity', 'duration-500');
-            }, 100);
-        });
-
-        // Add intersection observer for animations
-        if ('IntersectionObserver' in window) {
-            const observerOptions = {
-                threshold: 0.1,
-                rootMargin: '0px 0px -50px 0px'
-            };
-
-            const observer = new IntersectionObserver((entries) => {
-                entries.forEach(entry => {
-                    if (entry.isIntersecting) {
-                        entry.target.classList.add('animate-fade-in');
-                    }
-                });
-            }, observerOptions);
-
-            // Observe footer sections
-            document.querySelectorAll('.space-y-6').forEach(section => {
-                observer.observe(section);
-            });
-        }
-
         // Add keyboard navigation support
         document.addEventListener('keydown', function(e) {
             // Escape key closes any open modals/dropdowns
@@ -400,17 +305,7 @@
         });
     </script>
 
-    <!-- Add some custom CSS for animations -->
     <style>
-        @keyframes fade-in {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .animate-fade-in {
-            animation: fade-in 0.6s ease-out forwards;
-        }
-
         /* Ensure footer links are accessible */
         footer a:focus {
             outline: 2px solid #3B82F6;
@@ -435,5 +330,3 @@
             }
         }
     </style>
-</body>
-</html>
