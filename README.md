@@ -1,253 +1,56 @@
-# 🏦 SmartBank Banking System
+# SmartBank
 
-A comprehensive, full-stack banking system built with PHP 8.5, MySQL, Tailwind CSS v4, and JavaScript. Designed for modern banking operations with security, scalability, and user experience in mind.
+SmartBank is a PHP banking application maintained by [pisethSe](https://github.com/pisethSe). This repository imports [sisovin/smart-bank-system at 4d3fbfa](https://github.com/sisovin/smart-bank-system/tree/4d3fbfa) with original commit authors retained. The source repository's tracked `.env` was excluded from the imported history. Use fresh local keys.
 
-This repository is maintained by [pisethSe](https://github.com/pisethSe). It was imported from [sisovin/smart-bank-system](https://github.com/sisovin/smart-bank-system/tree/4d3fbfa) with the original authors credited. Local environment secrets are excluded from the import. Generate new keys for your own environment.
+**Fresh installation limitation.** The supplied [database.sql](database.sql#L25) lacks `sessions.refresh_token_hash` and `sessions.revoked`. [Sign-in](app/controllers/AuthController.php#L123) writes the former and [session verification](app/middleware/AuthMiddleware.php#L23) reads the latter. Valid credentials against that schema lead to a service-unavailable response. The schema is unchanged and this repository includes no migration. Use a compatible development database to test signed-in pages.
 
-## ✨ Features
+## Local setup
 
-- 🔐 **Secure Authentication** - Argon2id password hashing with JWT-like session management
-- 🏦 **Multi-Account Banking** - Support for savings, checking, and investment accounts
-- 💰 **Double-Entry Accounting** - Accurate financial record-keeping and reconciliation
-- 📊 **Real-Time Processing** - Instant transaction processing and balance updates
-- 👥 **Role-Based Access Control** - Admin, Teller, and Customer roles with granular permissions
-- 📱 **Responsive Design** - Mobile-first UI with Tailwind CSS for seamless cross-device experience
-- 📈 **Audit Trails** - Comprehensive logging for compliance and security monitoring
-- 🌐 **RESTful API** - Clean API endpoints for integrations and mobile apps
-- 🛡️ **Security Features** - CSRF protection, input validation, and secure session handling
+Use PHP 8.4+ with PDO MySQL, mysqli, mbstring, GD and Argon2id support, Composer, Node.js with npm, and a local MySQL-compatible database. PHP needs a writable session directory for form protection and one-time messages. Keep the web root at `public/`.
 
-## 🛠️ Technology Stack
-
-- **Backend:** PHP 8.5 with MVC Architecture
-- **Database:** MySQL 8.0+ via PDO with prepared statements
-- **Frontend:** HTML5, Tailwind CSS v4, Vanilla JavaScript
-- **Security:** Argon2id hashing, JWT-like tokens, CSRF protection
-- **Build Tools:** Composer, npm, Tailwind CSS CLI
-- **Architecture:** Model-View-Controller (MVC) pattern
-
-## 📋 Prerequisites
-
-Before installing, ensure you have the following:
-
-- **PHP 8.5** or higher with CLI support
-- **MySQL 8.0+** database server
-- **Composer** for PHP dependency management
-- **Node.js** and **npm** for frontend build tools
-- **Git** for version control
-- **Web Server** (Apache/Nginx) with PHP support
-
-## 🚀 Installation & Setup
-
-### 1. Clone the Repository
-
-```bash
+```sh
 git clone https://github.com/pisethSe/smart-bank-system.git
 cd smart-bank-system
-```
-
-### 2. Install PHP Dependencies
-
-```bash
 composer install
+npm ci
+cp .env.example .env
 ```
 
-### 3. Install Node.js Dependencies
+Set the database connection, unique keys and `APP_URL=http://127.0.0.1:8000` in `.env`. To inspect the supplied schema in a fresh, disposable database, run `mysql -u YOUR_LOCAL_USER -p < database.sql`. The SQL selects `smart_bank_system`. The sample scripts contain fixed role IDs that differ from the schema, and the investor email can collide with seeded records. Check role assignments by name before using test fixtures.
 
-```bash
-npm install
+```sh
+npm run build-prod
+php -S 127.0.0.1:8000 -t public
 ```
 
-### 4. Database Setup
+Open [SmartBank locally](http://127.0.0.1:8000/). Use `npm run build-dev` for readable CSS or `npm run dev` while editing styles. The Tailwind input is `resources/css/input.css`. Both builds write the file served from `public/assets/css/main.css`.
 
-1. Create a new MySQL database
-2. Import the database schema:
+## What works with a compatible database
 
-```bash
-mysql -u your_username -p your_database_name < database.sql
-```
+- Visitors can register for an initial, zero-balance savings account and sign in.
+- Customers can switch accounts, review balances, inspect receipt details, browse transaction history and compare deposit minimums.
+- Investors can browse the existing example financial data, check assumptions in a compound-growth calculator and filter a document list. The examples are unsuitable for investment decisions.
+- Signed-in users can update their profiles and sign out. Pages use the existing database session and role checks.
 
-3. Configure database connection in `config/database.php`
+## Limits
 
-### 5. Environment Configuration
+- The transfer controller is empty. Additional funded accounts lack a working public submission path and account agreement. The original store method also references `audit_log` while the schema defines `audit_logs`. No new money movement has been enabled.
+- Password resets, public inquiries, verified compliance documents and downloadable reports have no working service or files. The existing partnership endpoint only logs submissions. The interface does not request application data.
+- Staff, manager and admin tools described in the original planning material are incomplete. `config/routes.php` contains declarations without a public dispatcher. The implemented pages use PHP entry points under `public/`.
+- This is a development project. Use test records only. Security, legal and regulatory review remain necessary before handling real banking information.
 
-1. Copy `.env.example` to `.env`
-2. Update the following variables:
+## Checks
 
-```env
-DB_HOST=localhost
-DB_NAME=your_database_name
-DB_USER=your_username
-DB_PASS=your_password
-APP_KEY=your_secret_key
-APP_URL=http://localhost:8000
-```
-
-### 6. Build Assets
-
-#### Development Build
-```bash
-npm run build-dev
-```
-
-#### Production Build
-```bash
+```sh
+composer validate --no-check-publish
+composer check-platform-reqs --no-dev
+git ls-files -z -- '*.php' | xargs -0 -n1 php -l
+node --check public/assets/js/main.js
 npm run build-prod
 ```
 
-#### Watch Mode (Development)
-```bash
-npm run dev
-```
+See [the UI review](UI-AUDIT.md) for browser coverage and known gaps. [Report an issue](https://github.com/pisethSe/smart-bank-system/issues) without posting credentials or customer data.
 
-### 7. Web Server Configuration
+## Attribution and licensing
 
-#### Using PHP Built-in Server (Development)
-```bash
-php -S localhost:8000 -t public/
-```
-
-#### Apache/Nginx Configuration
-
-Ensure your web server points to the `public/` directory as the document root.
-
-**Apache (.htaccess):**
-```apache
-RewriteEngine On
-RewriteRule ^(.*)$ public/$1 [L]
-```
-
-**Nginx:**
-```nginx
-server {
-    listen 80;
-    server_name your-domain.com;
-    root /path/to/smart-bank-system/public;
-    index index.php;
-
-    location / {
-        try_files $uri $uri/ /index.php?$query_string;
-    }
-
-    location ~ \.php$ {
-        include fastcgi_params;
-        fastcgi_pass unix:/var/run/php/php8.1-fpm.sock;
-        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-    }
-}
-```
-
-## 🎯 Usage
-
-### Accessing the Application
-
-1. **Public Landing Page:** `http://localhost:8000`
-2. **Customer Login:** Navigate to login page from landing page
-3. **Admin Panel:** Access via admin routes (role-based)
-
-### Default Credentials
-
-- **Admin User:** admin@smartbank.com / admin123
-- **Test Customer:** customer@smartbank.com / customer123
-
-### Key Endpoints
-
-- `/` - Public landing page
-- `/login` - User authentication
-- `/dashboard` - User dashboard
-- `/admin` - Admin panel
-- `/api/*` - RESTful API endpoints
-
-## 🏗️ Project Structure
-
-```
-smart-bank-system/
-├── 📁 app/
-│   ├── 📁 controllers/     # Business logic controllers
-│   ├── 📁 models/         # Database models
-│   └── 📁 middleware/     # Authentication & authorization
-├── 📁 config/             # Configuration files
-├── 📁 public/             # Web accessible files
-│   ├── 📁 assets/         # CSS, JS, images
-│   └── index.php          # Entry point
-├── 📁 resources/          # Views and templates
-│   ├── 📁 views/          # HTML templates
-│   └── 📁 templates/      # Reusable components
-├── 📁 tests/              # Unit and integration tests
-├── 📁 vendor/             # Composer dependencies
-├── composer.json          # PHP dependencies
-├── package.json           # Node.js dependencies
-├── database.sql           # Database schema
-└── README.md             # This file
-```
-
-## 🧪 Testing
-
-Run the test suite:
-
-```bash
-# PHP Unit Tests
-composer test
-
-# Or run specific test files
-php vendor/bin/phpunit tests/
-```
-
-## 🚀 Deployment
-
-### Production Checklist
-
-- [ ] Set `APP_ENV=production` in `.env`
-- [ ] Enable HTTPS/SSL certificates
-- [ ] Configure proper file permissions
-- [ ] Set up database backups
-- [ ] Enable web server caching
-- [ ] Configure monitoring and logging
-- [ ] Update `APP_URL` to production domain
-
-### Build Commands
-
-```bash
-# Production asset build
-npm run build-prod
-
-# Clear caches (if implemented)
-php artisan cache:clear
-```
-
-## 🔒 Security
-
-This application implements multiple security layers:
-
-- **Password Security:** Argon2id hashing algorithm
-- **Session Management:** Secure JWT-like tokens with rotation
-- **Input Validation:** Server-side validation for all inputs
-- **CSRF Protection:** Tokens for state-changing operations
-- **SQL Injection Prevention:** PDO prepared statements
-- **XSS Protection:** Output escaping and Content Security Policy
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 📞 Support
-
-[Report an issue](https://github.com/pisethSe/smart-bank-system/issues)
-
-## 🙏 Acknowledgments
-
-- PHP Community for robust backend framework
-- Tailwind CSS for modern styling utilities
-- MySQL for reliable database management
-- Open source contributors
-
----
-
-**Built with ❤️ for secure and efficient banking operations**
+The upstream README and Composer metadata specify MIT. The npm manifest specifies ISC. The imported revision has no standalone license file. Both declarations and original contributor credits are retained pending clarification from upstream.
