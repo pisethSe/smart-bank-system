@@ -1,5 +1,6 @@
 <?php
 class AccountController {
+    public const MINIMUMS = ['savings' => 100, 'checking' => 500, 'business' => 1000];
     private $accountModel;
     private $customerModel;
 
@@ -20,7 +21,7 @@ class AccountController {
         if (!$customer) {
             // Handle case where user doesn't have customer record
             $_SESSION['error'] = 'Customer profile not found. Please contact support.';
-            header('Location: ' . BASE_URL . 'dashboard');
+            header('Location: ' . rtrim(BASE_URL, '/') . '/dashboard.php');
             exit;
         }
 
@@ -28,9 +29,10 @@ class AccountController {
         $accounts = $this->accountModel->getByCustomer($customer['customer_id']);
 
         // Load the accounts view
-        require_once __DIR__ . '/../../resources/templates/header.php';
-        require_once __DIR__ . '/../../resources/views/accounts/index.php';
-        require_once __DIR__ . '/../../resources/templates/footer.php';
+        require_once __DIR__ . '/../../resources/templates/main.php';
+        pageStart('Accounts', 'accounts', $user);
+        require __DIR__ . '/../../resources/views/accounts/index.php';
+        pageEnd();
     }
 
     public function create() {
@@ -41,9 +43,10 @@ class AccountController {
         }
 
         // Load the create account view
-        require_once __DIR__ . '/../../resources/templates/header.php';
-        require_once __DIR__ . '/../../resources/views/accounts/create.php';
-        require_once __DIR__ . '/../../resources/templates/footer.php';
+        require_once __DIR__ . '/../../resources/templates/main.php';
+        pageStart('Compare accounts', 'accounts', $user);
+        require __DIR__ . '/../../resources/views/accounts/create.php';
+        pageEnd();
     }
 
     public function store() {
@@ -75,12 +78,7 @@ class AccountController {
         }
 
         // Minimum deposit requirements
-        $minDeposit = match($accountType) {
-            ACCOUNT_SAVINGS => 100,
-            ACCOUNT_CHECKING => 500,
-            ACCOUNT_BUSINESS => 1000,
-            default => 100
-        };
+        $minDeposit = self::MINIMUMS[$accountType];
 
         if ($initialDeposit < $minDeposit) {
             $_SESSION['error'] = "Minimum initial deposit for $accountType account is $" . number_format($minDeposit, 2) . ".";

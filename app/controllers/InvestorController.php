@@ -1,34 +1,36 @@
 <?php
 // InvestorController.php - Handles investor dashboard functionality
 
-require_once '../models/Database.php';
-require_once '../models/User.php';
-require_once '../models/Role.php';
+require_once __DIR__ . '/../../resources/templates/main.php';
 
 class InvestorController {
-    private $db;
-    private $user;
-    private $role;
-
-    public function __construct() {
-        $this->db = new Database();
-        $this->user = new User($this->db);
-        $this->role = new Role($this->db);
-    }
-
     // Main dashboard view
     public function dashboard() {
         // Check if user is authenticated and is an investor
         if (!$this->isAuthenticated() || !$this->isInvestor()) {
-            header('Location: /login.php?error=unauthorized');
+            http_response_code(403);
+            pageStart('Access denied', '', AuthMiddleware::getCurrentUser());
+            echo '<h1>This page is only available to investors.</h1><a href="dashboard.php">Return to overview</a>';
+            pageEnd();
             exit();
         }
 
-        // Get investor data
-        $investorData = $this->getInvestorData();
-
-        // Load the dashboard view
-        require_once '../views/investor/index.php';
+        $viewer = AuthMiddleware::getCurrentUser();
+        $sections = [
+            'overview' => 'Overview', 'performance' => 'Financial performance',
+            'opportunities' => 'Opportunities', 'market' => 'Market analysis',
+            'compliance' => 'Compliance', 'partnership' => 'Partnerships',
+            'reports' => 'Reports',
+        ];
+        $section = is_string($_GET['section'] ?? null) && isset($sections[$_GET['section']])
+            ? $_GET['section'] : 'overview';
+        $portfolio = $this->getInvestorData();
+        $revenue = $this->getRevenueData();
+        $performance = $this->getPerformanceMetrics();
+        $market = $this->getMarketData();
+        $opportunities = $this->getInvestmentOpportunities();
+        $documents = $this->getAvailableDocuments();
+        require __DIR__ . '/../../resources/views/investor/index.php';
     }
 
     // API endpoint for financial data
@@ -93,22 +95,16 @@ class InvestorController {
 
     // Private helper methods
     private function isAuthenticated() {
-        return isset($_SESSION['user_id']) && !empty($_SESSION['user_id']);
+        return AuthMiddleware::isAuthenticated();
     }
 
     private function isInvestor() {
-        if (!isset($_SESSION['role'])) {
-            return false;
-        }
-        return $_SESSION['role'] === 'investor' || $_SESSION['role'] === 'accredited_investor';
+        return in_array(AuthMiddleware::getCurrentUser()['role'] ?? '', ['investor', 'accredited_investor'], true);
     }
 
     private function getInvestorData() {
         // Mock data - in real implementation, fetch from database
         return [
-            'name' => 'John Investor',
-            'company' => 'ABC Investment Group',
-            'accreditation_status' => 'Accredited Investor',
             'portfolio_value' => 2400000,
             'investments' => [
                 ['name' => 'SmartBank Strategic Partnership', 'amount' => 500000, 'date' => '2023-06-15'],
@@ -209,6 +205,9 @@ class InvestorController {
         return true;
     }
 }
+
+// Reuse the same verified session and role as the rest of the signed-in pages.
+AuthMiddleware::handle(!isset($_GET['action']));
 
 // Handle routing for investor endpoints
 if (isset($_GET['action'])) {

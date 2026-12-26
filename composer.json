@@ -1,9 +1,15 @@
 {
-     "name": "peanech/smart-bank-system",
+    "name": "pisethse/smart-bank-system",
+    "homepage": "https://github.com/pisethSe/smart-bank-system",
     "description": "A Smart Banking System web application built with PHP.",
     "type": "project",
     "license": "MIT",
     "authors": [
+        {
+            "name": "pisethSe",
+            "homepage": "https://github.com/pisethSe",
+            "role": "Maintainer"
+        },
         {
             "name": "peanech Team",
             "email": "info@smartbank.peanech.online"

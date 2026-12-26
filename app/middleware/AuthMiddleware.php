@@ -1,9 +1,10 @@
 <?php
 class AuthMiddleware {
-    public static function handle() {
+    public static function handle(bool $redirect = true) {
         // Check if session cookies exist
         if (!isset($_COOKIE['session_id']) || !isset($_COOKIE['token'])) {
-            self::redirectToLogin();
+            if ($redirect) self::redirectToLogin();
+            return false;
         }
         
         $sessionId = $_COOKIE['session_id'];
@@ -31,7 +32,8 @@ class AuthMiddleware {
         $session = $stmt->fetch(PDO::FETCH_ASSOC);
         
         if (!$session) {
-            self::redirectToLogin();
+            if ($redirect) self::redirectToLogin();
+            return false;
         }
         
         // Store user data in session for use in controllers
@@ -69,7 +71,7 @@ class AuthMiddleware {
         }
         
         // Clear session
-        session_destroy();
+        if (session_status() === PHP_SESSION_ACTIVE) session_destroy();
         
         // Clear cookies
         setcookie('session_id', '', time() - 3600, '/');
@@ -80,7 +82,7 @@ class AuthMiddleware {
     }
     
     private static function redirectToLogin() {
-        header('Location: ' . BASE_URL . 'login.php');
+        header('Location: ' . rtrim(BASE_URL, '/') . '/login.php');
         exit;
     }
 }

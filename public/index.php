@@ -1,79 +1,29 @@
 <?php
-$pageTitle = 'Smart Banking for a Smarter Future';
-require_once '../config/constants.php';
-require_once '../app/middleware/AuthMiddleware.php';
-
-// Get current user if authenticated (for header navigation)
-$currentUser = AuthMiddleware::getCurrentUser();
-$currentPath = $_SERVER['REQUEST_URI'] ?? '';
+require_once __DIR__ . '/../resources/templates/main.php';
+if (isset($_COOKIE['session_id'], $_COOKIE['token'])) {
+    header('Location: dashboard.php');
+    exit;
+}
+if (!empty($_SERVER['PATH_INFO'])) {
+    http_response_code(404);
+    pageStart('Page unavailable', '');
+    echo '<h1>Page unavailable</h1><a href="' . e(pageUrl()) . '">Return to SmartBank</a>';
+    pageEnd();
+    exit;
+}
+require __DIR__ . '/../resources/views/shared/sign-in.php';
+pageStart('Online banking', 'home');
 ?>
-
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo APP_NAME; ?> - <?php echo $pageTitle ?? 'Smart Banking for a Smarter Future'; ?></title>
-
-    <!-- Tailwind CSS -->
-    <link href="<?php echo BASE_URL; ?>/assets/css/main.css" rel="stylesheet">
-
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom styles -->
-    <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #1E3A8A 0%, #10B981 100%);
-        }
-        .nav-link {
-            transition: all 0.3s ease;
-        }
-        .nav-link:hover {
-            transform: translateY(-1px);
-        }
-        .dropdown-menu {
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-10px);
-            transition: all 0.3s ease;
-        }
-        .dropdown-menu.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-        html { scroll-padding-top: 5rem; }
-        #investor-portal:target { display: block; }
-    </style>
-</head>
-<body class="bg-gray-50">
-
-<?php include '../resources/templates/header.php'; ?>
-
-<main>
-<!-- Hero Section -->
-<?php require_once '../components/hero_section.php'; ?>
-
-<!-- Features Section -->
-<?php require_once '../components/features_section.php'; ?>
-
-
-<!-- Customer & Investor Benefits Section -->
-<?php require_once '../components/benefits_section.php'; ?>
-
-<!-- Trust & Compliance Section -->
-<?php require_once '../components/trust_section.php'; ?>
-
-
-<!-- Call-to-Action Section -->
-<?php require_once '../components/cta_section.php'; ?>
-
-<!-- Investor Portal Section (Hidden by default, shown when clicked) -->
-<?php require_once '../components/investor_portal.php'; ?>
-
-</main>
-<?php include '../resources/templates/footer.php'; ?>
-</body>
-</html>
-
+<div class="landing">
+    <section class="auth-form">
+        <h1>Sign in to SmartBank</h1>
+        <?php signInForm($response); ?>
+    </section>
+    <section class="intro" id="customers">
+        <h2>Personal banking</h2>
+        <p>Check your balance, review transactions and update your contact details.</p>
+        <a href="register.php" class="button">Open a savings account <?= icon('next') ?></a>
+    </section>
+</div>
+<?php require __DIR__ . '/../components/investor_portal.php'; ?>
+<?php pageEnd(); ?>

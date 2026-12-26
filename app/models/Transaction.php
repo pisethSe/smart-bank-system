@@ -147,6 +147,34 @@ class Transaction {
         ]);
     }
     
+    // One row per transaction, including transfers between the customer's own accounts.
+    public function customerActivity($customerId, $accountId, bool $recent, int $limit, int $offset): array {
+        $sql = "SELECT t.*, fa.account_number AS from_account, ta.account_number AS to_account,
+                       fa.customer_id = :ownFrom AS own_from, ta.customer_id = :ownTo AS own_to
+                FROM transactions t
+                LEFT JOIN accounts fa ON t.from_account_id = fa.account_id
+                LEFT JOIN accounts ta ON t.to_account_id = ta.account_id
+                WHERE (fa.customer_id = :sender OR ta.customer_id = :recipient)";
+        if ($accountId !== null) {
+            $sql .= " AND (fa.account_id = :fromId OR ta.account_id = :toId)";
+        }
+        if ($recent) $sql .= " AND t.created_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)";
+        $sql .= " ORDER BY t.created_at DESC, t.transaction_id DESC LIMIT :limit OFFSET :offset";
+        $stmt = $this->db->prepare($sql);
+        $stmt->bindValue(':ownFrom', $customerId, PDO::PARAM_INT);
+        $stmt->bindValue(':ownTo', $customerId, PDO::PARAM_INT);
+        $stmt->bindValue(':sender', $customerId, PDO::PARAM_INT);
+        $stmt->bindValue(':recipient', $customerId, PDO::PARAM_INT);
+        if ($accountId !== null) {
+            $stmt->bindValue(':fromId', $accountId, PDO::PARAM_INT);
+            $stmt->bindValue(':toId', $accountId, PDO::PARAM_INT);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function getHistory($accountId, $limit = 50) {
         $sql = "SELECT t.*, 
                 fa.account_number as from_account,
@@ -154,12 +182,13 @@ class Transaction {
                 FROM transactions t
                 LEFT JOIN accounts fa ON t.from_account_id = fa.account_id
                 LEFT JOIN accounts ta ON t.to_account_id = ta.account_id
-                WHERE t.from_account_id = :account_id OR t.to_account_id = :account_id
+                WHERE t.from_account_id = :account_id OR t.to_account_id = :destination
                 ORDER BY t.created_at DESC
                 LIMIT :limit";
         
         $stmt = $this->db->prepare($sql);
         $stmt->bindValue(':account_id', $accountId, PDO::PARAM_INT);
+        $stmt->bindValue(':destination', $accountId, PDO::PARAM_INT);
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->execute();
         

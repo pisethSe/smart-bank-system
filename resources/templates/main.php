@@ -1,151 +1,99 @@
 <?php
-$pageTitle = 'Smart Banking for a Smarter Future';
-require_once '../config/constants.php';
-require_once '../app/middleware/AuthMiddleware.php';
-?>
-<?php
-// Get current user if authenticated
-$currentUser = AuthMiddleware::getCurrentUser();
-$currentPath = $_SERVER['REQUEST_URI'] ?? '';
-?>
+// Helpers shared by the PHP entry points and controller-rendered views.
+require_once __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/../../config/constants.php';
 
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo APP_NAME; ?> - <?php echo $pageTitle ?? 'Smart Banking for a Smarter Future'; ?></title>
+function e($text): string
+{
+    return htmlspecialchars((string) $text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+}
 
-    <!-- Tailwind CSS -->
-    
-     <!-- Custom CSS -->
-    <link href="<?php echo BASE_URL; ?>/assets/css/main.css" rel="stylesheet">
+function pageUrl(string $page = '', array $query = []): string
+{
+    return rtrim(BASE_URL, '/') . '/' . $page . ($query ? '?' . http_build_query($query) : '');
+}
 
-    <!-- Font Awesome for icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+function money($amount): string
+{
+    return ($amount < 0 ? '−' : '') . '$' . number_format(abs((float) $amount), 2);
+}
 
-    <!-- Custom styles -->
-    <style>        
-        .gradient-bg {
-            background: linear-gradient(135deg, #1E3A8A 0%, #10B981 100%);
-        }
-        .gradient-text {
-            background: linear-gradient(90deg, #10B981 0%, #F59E0B 100%);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .hover-lift {
-            transition: transform 0.3s ease;
-        }
-        .hover-lift:hover {
-            transform: translateY(-5px);
-        }
-        .nav-link {
-            transition: all 0.3s ease;
-        }
-        .nav-link:hover {
-            transform: translateY(-1px);
-        }
-        .dropdown-menu {
-            opacity: 0;
-            visibility: hidden;
-            transform: translateY(-10px);
-            transition: all 0.3s ease;
-        }
-        .dropdown-menu.show {
-            opacity: 1;
-            visibility: visible;
-            transform: translateY(0);
-        }
-    </style>
-</head>
-<body class="bg-gray-50">
+function accountLabel(array $account): string
+{
+    return ucfirst($account['account_type']) . ' •••• ' . substr($account['account_number'], -4);
+}
 
-<?php include __DIR__ . '/../resources/templates/header.php'; ?>
+function fieldValue(string $field, string $fallback = ''): string
+{
+    return e(is_string($_POST[$field] ?? null) ? $_POST[$field] : $fallback);
+}
 
-<!-- Main Content Container -->
-    <main class="flex-1">
-        <!-- Flash Messages -->
-        <?php if (isset($_SESSION['success'])): ?>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg flex items-center">
-                    <i class="fas fa-check-circle mr-3"></i>
-                    <span><?php echo htmlspecialchars($_SESSION['success']); ?></span>
-                    <button onclick="this.parentElement.style.display='none'" class="ml-auto text-green-700 hover:text-green-900">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            </div>
-            <?php unset($_SESSION['success']); ?>
-        <?php endif; ?>
+function icon(string $id): string
+{
+    return '<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-' . e($id) . '"></use></svg>';
+}
 
-        <?php if (isset($_SESSION['error'])): ?>
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-                <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg flex items-center">
-                    <i class="fas fa-exclamation-circle mr-3"></i>
-                    <span><?php echo htmlspecialchars($_SESSION['error']); ?></span>
-                    <button onclick="this.parentElement.style.display='none'" class="ml-auto text-red-700 hover:text-red-900">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-            </div>
-            <?php unset($_SESSION['error']); ?>
-        <?php endif; ?>
+function pageStart(string $title, string $active, ?array $viewer = null): void
+{
+    require __DIR__ . '/header.php';
+}
 
-        <!-- Page Content -->
-    </main>
+function pageEnd(): void
+{
+    require __DIR__ . '/footer.php';
+}
 
-    <!-- Dropdown and page interactions -->
-    <script>
-        // User Dropdown Toggle
-        const userMenuBtn = document.getElementById('userMenuBtn');
-        const userDropdown = document.getElementById('userDropdown');
+function showMessage(string $text, bool $error = true): void
+{
+    if ($text !== '') {
+        echo $error ? '<p class="message error" role="alert">' : '<p class="message" role="status">';
+        echo e($text) . '</p>';
+    }
+}
 
-        if (userMenuBtn && userDropdown) {
-            userMenuBtn.addEventListener('click', function(e) {
-                e.stopPropagation();
-                userDropdown.classList.toggle('show');
-            });
+// These short-lived form values are separate from database authentication.
+function startFormSession(): void
+{
+    session_name('smartbank_forms');
+    session_start([
+        'use_strict_mode' => true,
+        'cookie_httponly' => true,
+        'cookie_samesite' => 'Lax',
+        'cookie_secure' => str_starts_with(BASE_URL, 'https://'),
+    ]);
+    $_SESSION['form_key'] ??= bin2hex(random_bytes(32));
+}
 
-            // Close dropdown when clicking outside
-            document.addEventListener('click', function() {
-                userDropdown.classList.remove('show');
-            });
+function validForm(): bool
+{
+    return is_string($_POST['form_key'] ?? null)
+        && hash_equals($_SESSION['form_key'], $_POST['form_key']);
+}
 
-            // Close dropdown when pressing Escape
-            document.addEventListener('keydown', function(e) {
-                if (e.key === 'Escape') {
-                    userDropdown.classList.remove('show');
-                }
-            });
-        }
+function finishForm(string $target, string $message): void
+{
+    unset($_SESSION['form_key'], $_SESSION['user']);
+    $_SESSION['notice'][$target] = $message;
+    header('Location: ' . $target, true, 303);
+    exit;
+}
 
-        // Smooth scrolling for anchor links
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth',
-                        block: 'start'
-                    });
-                }
-            });
-        });
+function showNotice(string $page): void
+{
+    showMessage($_SESSION['notice'][$page] ?? '', false);
+    unset($_SESSION['notice'][$page]);
+}
 
-        // Auto-hide flash messages after 5 seconds
-        setTimeout(() => {
-            const flashMessages = document.querySelectorAll('.bg-green-100, .bg-red-100');
-            flashMessages.forEach(message => {
-                message.style.transition = 'opacity 0.5s ease';
-                message.style.opacity = '0';
-                setTimeout(() => message.style.display = 'none', 500);
-            });
-        }, 5000);
-    </script>
-    
-    <?php include __DIR__ . '/../resources/templates/footer.php'; ?>
-
-</body>
-</html>
+function customerOnly(): array
+{
+    AuthMiddleware::requireAuth();
+    $viewer = AuthMiddleware::getCurrentUser();
+    if ($viewer['role'] !== 'customer') {
+        http_response_code(403);
+        pageStart('Access denied', '', $viewer);
+        echo '<h1>This page is only available to customers.</h1><a href="dashboard.php">Return to overview</a>';
+        pageEnd();
+        exit;
+    }
+    return $viewer;
+}

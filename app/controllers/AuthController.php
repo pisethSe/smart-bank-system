@@ -36,11 +36,11 @@ class AuthController {
             // Create customer record
             $customerModel = new Customer();
             $customerId = $customerModel->create($userId, [
-                'first_name' => filter_input(INPUT_POST, 'first_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'last_name' => filter_input(INPUT_POST, 'last_name', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'date_of_birth' => filter_input(INPUT_POST, 'dob', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'address' => filter_input(INPUT_POST, 'address', FILTER_SANITIZE_FULL_SPECIAL_CHARS),
-                'phone' => filter_input(INPUT_POST, 'phone', FILTER_SANITIZE_FULL_SPECIAL_CHARS)
+                'first_name' => trim((string) filter_input(INPUT_POST, 'first_name')),
+                'last_name' => trim((string) filter_input(INPUT_POST, 'last_name')),
+                'date_of_birth' => trim((string) filter_input(INPUT_POST, 'dob')),
+                'address' => trim((string) filter_input(INPUT_POST, 'address')),
+                'phone' => trim((string) filter_input(INPUT_POST, 'phone'))
             ]);
 
             // Create initial account
