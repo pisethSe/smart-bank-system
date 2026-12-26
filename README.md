@@ -2,6 +2,8 @@
 
 A comprehensive, full-stack banking system built with PHP 8.5, MySQL, Tailwind CSS v4, and JavaScript. Designed for modern banking operations with security, scalability, and user experience in mind.
 
+This repository is maintained by [pisethSe](https://github.com/pisethSe). It was imported from [sisovin/smart-bank-system](https://github.com/sisovin/smart-bank-system/tree/4d3fbfa) with the original authors credited. Local environment secrets are excluded from the import. Generate new keys for your own environment.
+
 ## ✨ Features
 
 - 🔐 **Secure Authentication** - Argon2id password hashing with JWT-like session management
@@ -39,7 +41,7 @@ Before installing, ensure you have the following:
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/sisovin/smart-bank-system.git
+git clone https://github.com/pisethSe/smart-bank-system.git
 cd smart-bank-system
 ```
 
@@ -237,11 +239,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 
 ## 📞 Support
 
-For support and questions:
-
-- 📧 Email: support@smartbank.com
-- 📖 Documentation: [Wiki](https://github.com/sisovin/smartbank-system/wiki)
-- 🐛 Issues: [GitHub Issues](https://github.com/sisovin/smartbank-system/issues)
+[Report an issue](https://github.com/pisethSe/smart-bank-system/issues)
 
 ## 🙏 Acknowledgments
 

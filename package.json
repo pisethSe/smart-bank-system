@@ -13,7 +13,10 @@
     "prod": "npm run build-prod"
   },
   "keywords": [],
-  "author": "",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pisethSe/smart-bank-system.git"
+  },
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
