@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 async function login(page: Page, role = "customer") {
   await page.goto("/login");
@@ -13,15 +14,23 @@ async function login(page: Page, role = "customer") {
 test("sign in, switch account, open receipt and sign out", async ({ page }) => {
   await page.goto("/");
   await page.getByLabel("Username").fill("unknown");
-  await page.getByLabel("Password", { exact: true }).fill("incorrect");
+  const password = page.getByLabel("Password", { exact: true });
+  await password.fill("incorrect");
+  await page.getByRole("button", { name: "Show password" }).click();
+  await expect(password).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Sign in" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toContainText(
     "Check your username",
   );
+  await expect(password).toHaveValue("");
+  await expect(password).toHaveAttribute("type", "password");
   await login(page);
   await page.getByRole("button", { name: "Hide balance" }).click();
   await expect(page.locator(".amount")).toHaveText("••••••");
+  const balances = page.locator(".account-row strong");
+  await expect(balances).toHaveText(["••••••", "••••••"]);
   await page.getByRole("button", { name: "Show balance" }).click();
+  await expect(balances).toHaveText([/^\$/, /^\$/]);
   await page.getByRole("link", { name: /Savings/ }).click();
   await expect(page).toHaveURL(/account=1/);
   await page.reload();
@@ -53,7 +62,10 @@ test("sign in, switch account, open receipt and sign out", async ({ page }) => {
 });
 test("transfer review and funded account opening", async ({ page }) => {
   await login(page);
-  await page.getByRole("link", { name: "Transfer", exact: true }).click();
+  await page
+    .getByRole("main")
+    .getByRole("link", { name: "Transfer", exact: true })
+    .click();
   await page.getByLabel("To account number").fill("SB0010002");
   const amount = page.locator("[name=amount]");
   await amount.fill("999999");
@@ -223,4 +235,101 @@ test("show a retry on service failure and recover without false empty states", a
     ).toBe(width);
     await expect(page.locator(".amount")).toBeInViewport();
   }
+});
+
+test("mobile balance privacy, account choice and transfer source", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page);
+  const transfer = page
+    .getByRole("main")
+    .getByRole("link", { name: "Transfer", exact: true });
+  await expect(transfer).toBeInViewport();
+  await page.getByRole("button", { name: "Hide balance" }).click();
+  const checking = page.getByRole("link", { name: /Checking/ }).first();
+  await checking.click();
+  await expect(checking).toHaveAttribute("aria-current", "page");
+  await expect(page.locator(".overview-summary")).not.toContainText("$");
+  await expect(
+    page.getByRole("button", { name: "Show balance" }),
+  ).toBeVisible();
+  await transfer.click();
+  await expect(page).toHaveURL(/transfer\?account=2/);
+  const from = page.getByLabel("From account");
+  await expect(from).toHaveValue("2");
+  await from.selectOption("1");
+  await expect(page).toHaveURL(/account=1/);
+  await page.reload();
+  await expect(from).toHaveValue("1");
+  await page.getByRole("link", { name: "Cancel" }).click();
+  await expect(page).toHaveURL(/overview\?account=1/);
+  await page.getByRole("link", { name: "All accounts", exact: true }).click();
+  await expect(page).toHaveURL(/overview$/);
+});
+
+test("investor menu preserves section between mobile and desktop", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await login(page, "investor");
+  await page.getByRole("button", { name: "Open menu" }).click();
+  const links = page.getByRole("navigation", { name: "Investor sections" });
+  await links.getByRole("link", { name: "Reports" }).click();
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await expect(page.getByRole("heading", { name: "Reports" })).toBeVisible();
+  await page.reload();
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(links.getByRole("link", { name: "Reports" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  await expect(links.getByRole("link")).toHaveCount(7);
+});
+
+test("public investor link opens the sign-in help and focuses the username", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Investors", exact: true }).click();
+  await expect(page).toHaveURL(/#investor-portal$/);
+  await page.getByRole("link", { name: "Investor sign-in" }).click();
+  await expect(page.getByLabel("Username")).toBeFocused();
+  await page.getByRole("link", { name: "Personal banking" }).click();
+  await expect(page.locator("#investor-portal")).not.toHaveAttribute("open");
+});
+
+test("opening a fourth account keeps it reachable when the list collapses", async ({
+  page,
+}) => {
+  await login(page);
+  const { csrf } = await (await page.request.get("/api/session")).json();
+  const { accounts } = await (await page.request.get("/api/accounts")).json();
+  const count = Math.max(4, accounts.length + 1);
+  for (let i = accounts.length; i < count; i++) {
+    const response = await page.request.post("/api/accounts", {
+      headers: { "X-CSRF-TOKEN": csrf, Accept: "application/json" },
+      data: {
+        type: "savings",
+        amount: "100",
+        from: accounts[0].id,
+        reference: randomUUID(),
+      },
+    });
+    expect(response.ok()).toBeTruthy();
+  }
+  await page.reload();
+  const rows = page.locator(".account-row");
+  await expect(rows).toHaveCount(3);
+  await page.getByRole("button", { name: "Show all accounts" }).click();
+  await expect(rows).toHaveCount(count);
+  const selected = await rows.last().getAttribute("href");
+  await rows.last().click();
+  await page.getByRole("button", { name: "Show fewer accounts" }).click();
+  await expect(rows).toHaveCount(3);
+  await expect(rows.last()).toHaveAttribute("href", selected!);
+  await expect(rows.last()).toHaveAttribute("aria-current", "page");
+  await page.reload();
+  await expect(rows.last()).toHaveAttribute("aria-current", "page");
+  await expect(rows.last()).toHaveAttribute("href", selected!);
 });

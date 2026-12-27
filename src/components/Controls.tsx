@@ -66,7 +66,19 @@ export function Notice({
     </p>
   );
 }
-export function Loading({ error }: { error?: string }) {
+export function LoadingRows({ count = 3 }: { count?: number }) {
+  return (
+    <div aria-hidden="true">
+      {Array.from({ length: count }, (_, i) => (
+        <div className="line h-16" key={i}>
+          <div className="w-2/5 h-5 rounded bg-slate-100" />
+          <div className="w-1/5 h-5 rounded bg-slate-100" />
+        </div>
+      ))}
+    </div>
+  );
+}
+export function Loading({ error, path }: { error?: string; path: string }) {
   if (error)
     return (
       <div>
@@ -76,11 +88,31 @@ export function Loading({ error }: { error?: string }) {
         </button>
       </div>
     );
+  const simple = ["/", "/login", "/recover"].includes(path);
+  const overview = path === "/overview";
+  const split = overview || path === "/accounts" || path === "/investor";
   return (
-    <div aria-busy="true" role="status">
+    <div className={simple ? "auth" : undefined} aria-busy="true" role="status">
       <span className="sr-only">Loading</span>
-      <div className="mt-2 h-7 w-48 rounded bg-slate-100" />
-      <div className="my-6 h-40 rounded-xl bg-slate-100" />
+      <div
+        className={`mb-6 h-9 w-52 rounded bg-slate-100 ${simple ? "mx-auto" : ""}`}
+      />
+      {split ? (
+        <div className="overview-summary">
+          <div className="rounded-xl bg-slate-100 h-28 sm:h-50" />
+          <LoadingRows />
+        </div>
+      ) : (
+        <div className={simple || path === "/transfer" ? "task" : undefined}>
+          <LoadingRows count={4} />
+        </div>
+      )}
+      {overview && (
+        <div className="mt-8">
+          <div className="h-11 mb-3" />
+          <LoadingRows count={5} />
+        </div>
+      )}
     </div>
   );
 }

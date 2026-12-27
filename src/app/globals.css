@@ -26,6 +26,9 @@ body {
 }
 main.wrap {
   padding-block: 40px 64px;
+}
+main {
+  min-width: 0;
   container-type: inline-size;
 }
 main:focus {
@@ -205,9 +208,10 @@ nav.wide {
   color: var(--ink);
 }
 .profile summary .wide {
-  max-width: 18ch;
+  min-width: 0;
 }
 .avatar {
+  flex: none;
   width: 36px;
   height: 36px;
   display: grid;
@@ -249,6 +253,9 @@ dialog::backdrop {
 }
 html:has(dialog[open]) {
   overflow: hidden;
+}
+dialog nav a {
+  gap: 12px;
 }
 dialog nav {
   margin-top: 16px;
@@ -315,18 +322,40 @@ dialog [aria-current],
   font-size: 1.125rem;
   letter-spacing: 0;
 }
+.overview-summary {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px 40px;
+}
 .balance {
-  align-items: flex-end;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px 32px;
+  min-height: 200px;
 }
 .balance > div {
+  max-width: 100%;
   min-width: 0;
 }
-.balance h2 {
-  margin-bottom: 8px;
+.balance strong {
+  overflow-wrap: anywhere;
 }
-.balance span {
-  color: #e2eaff;
-  font-size: 0.9rem;
+.balance:has(+ .account-list .account-row:nth-of-type(4)) {
+  align-self: start;
+}
+.account-list {
+  display: flex;
+  flex-direction: column;
+}
+.account-list .line {
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
+.account-row[aria-current] {
+  background: var(--pale);
+  color: var(--navy);
 }
 .eye {
   color: white;
@@ -358,7 +387,7 @@ dialog [aria-current],
 .facts {
   display: flex;
   flex-wrap: wrap;
-  padding: 20px 0;
+  grid-column: 1/-1;
   gap: 12px 32px;
 }
 .facts b {
@@ -375,10 +404,20 @@ dialog [aria-current],
 .data-list dd {
   text-align: right;
 }
+.payments {
+  margin-top: 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+}
 .activity-heading {
-  margin-top: 16px;
-  padding: 20px 0;
-  border-bottom: 1px solid var(--line);
+  justify-content: flex-start;
+}
+.records {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  --date-width: 144px;
 }
 summary {
   list-style: none;
@@ -409,14 +448,28 @@ details:not(.profile) summary:hover,
 details[open]:not(.entry) > summary > svg:last-child {
   transform: rotate(180deg);
 }
-.entry summary,
+details.entry summary,
 .account-row {
-  min-height: 78px;
+  min-height: 64px;
   user-select: text;
+}
+.account-list .account-row {
+  flex: 1;
+}
+details.entry summary {
+  display: grid;
+  grid-template-columns:
+    var(--date-width) auto minmax(0, 1fr) fit-content(45%)
+    auto;
+}
+.when {
+  margin: 0;
+}
+.account-row strong {
+  max-width: 50%;
 }
 .entry summary strong,
 .account-row strong {
-  max-width: 50%;
   text-align: right;
 }
 .entry summary > svg,
@@ -427,7 +480,7 @@ details[open]:not(.entry) > summary > svg:last-child {
   transform: rotate(90deg);
 }
 .receipt {
-  padding: 8px 0 16px 52px;
+  padding: 8px 0 16px calc(var(--date-width) + 68px);
 }
 .receipt .data-list > div {
   border: 0;
@@ -471,17 +524,19 @@ select {
   color: var(--ink);
   border: 1px solid #7b899d;
   border-radius: var(--radius);
-  padding: 10px 12px;
+  padding-inline: 12px;
   font-size: 1rem;
   font-weight: 400;
   width: 100%;
   min-width: 0;
-  min-height: 46px;
+  min-height: 44px;
+  padding-block: 9px;
 }
 textarea {
   resize: vertical;
 }
 input[type="radio"] {
+  flex: none;
   width: 20px;
   height: 20px;
   accent-color: var(--navy);
@@ -511,7 +566,7 @@ legend {
   align-items: start;
 }
 .choices {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 .choices label {
@@ -548,47 +603,85 @@ legend {
 .stack .success {
   margin: 0;
 }
-.auth {
-  max-width: 400px;
-  width: 100%;
+.auth,
+.landing {
+  width: min(100%, 400px);
   margin-inline: auto;
 }
-main > .auth {
-  padding-top: clamp(48px, 14vh, 140px);
+main > :is(.auth, .landing) {
+  padding-top: clamp(16px, 8vh, 100px);
 }
-main > .auth h1 {
+.auth h1 {
   text-align: center;
 }
-.auth .btn {
+.auth .btn,
+.landing .btn {
   width: 100%;
 }
-.landing {
-  display: grid;
-  align-items: center;
-  grid-template-columns: 1fr 1fr;
-  gap: 8%;
-  margin: 40px 0 56px;
+.auth .stack,
+.calculator,
+.payment-fields {
+  gap: 16px;
 }
-.landing .panel {
-  padding: 48px;
+.password-field {
+  position: relative;
+  margin-top: 8px;
 }
-.landing .panel h2 {
-  font-size: 1.75rem;
+.password-field input[type] {
+  padding-right: 48px;
 }
-.landing .panel p {
-  font-size: 1.125rem;
-  margin: 16px 0 32px;
-  color: #edf3ff;
-  max-width: 34ch;
+.password-field button {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 44px;
+}
+.password-field button:hover {
+  background: var(--pale);
+}
+.landing > .secondary {
+  margin: 12px 0 24px;
 }
 #investor-portal {
   border-top: 1px solid var(--line);
 }
 #investor-portal summary {
-  min-height: 68px;
+  min-height: 56px;
 }
 .split {
-  gap: 48px;
+  gap: 40px;
+}
+.task {
+  max-width: 34rem;
+}
+.payment-fields small {
+  min-height: 1.5em;
+  margin: 0;
+}
+.payment-fields input[name="amount"] {
+  font-size: 1.375rem;
+  font-weight: 600;
+  color: var(--navy);
+}
+.payment-summary .data-list {
+  align-self: center;
+}
+.identity fieldset {
+  border-top: 1px solid var(--line);
+  padding-top: 20px;
+}
+@container (min-width:46rem) {
+  .identity {
+    --section-width: 26%;
+  }
+  .identity legend {
+    float: left;
+    width: var(--section-width);
+    padding-right: 16px;
+  }
+  .identity .stack > :is(.btn, .error, .success) {
+    margin-left: var(--section-width);
+  }
 }
 .filters {
   display: flex;
@@ -598,10 +691,11 @@ main > .auth h1 {
   margin-bottom: 24px;
 }
 .filters label {
-  flex: 1 1 180px;
+  flex: 1 1 160px;
 }
 .filters a {
   padding: 10px 0;
+  font-size: 0.9375rem;
 }
 .chart > svg {
   width: 100%;
@@ -614,7 +708,106 @@ main > .auth h1 {
 .estimate .amount {
   margin: 8px 0;
 }
+.bank-main {
+  padding: 40px 48px 48px;
+}
+@media (min-width: 940px) {
+  .bank-layout {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+  .bank-layout .site {
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    overflow-y: auto;
+    background: var(--paper);
+    border: 0;
+    border-right: 1px solid var(--line);
+  }
+  .bank-layout .bar {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 24px;
+    width: auto;
+    min-height: 100%;
+    padding: 40px 20px 24px;
+    flex-wrap: nowrap;
+  }
+  .bank-layout .brand {
+    padding: 0 12px;
+    min-height: 36px;
+  }
+  .bank-layout nav.wide {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bank-layout nav.wide a {
+    display: flex;
+    align-items: center;
+    padding: 8px 12px;
+    gap: 12px;
+    min-height: 44px;
+    border-radius: var(--radius);
+    box-shadow: none;
+  }
+  .bank-layout nav.wide[aria-label="Investor sections"] a {
+    gap: 8px;
+    padding-inline: 8px;
+    font-size: 0.875rem;
+  }
+  .bank-layout nav.wide a:is([aria-current], :hover) {
+    background: var(--pale);
+  }
+  .bank-layout .bar > div {
+    margin-top: auto;
+    padding: 16px 8px 0;
+    border-top: 1px solid var(--line);
+  }
+  .profile,
+  .profile summary {
+    width: 100%;
+    min-width: 0;
+  }
+  .profile summary svg {
+    margin-left: auto;
+  }
+  .popover {
+    top: auto;
+    bottom: calc(100% + 4px);
+    width: 100%;
+  }
+}
+@media (min-width: 940px) and (max-width: 1100px) {
+  .bank-layout {
+    grid-template-columns: 216px minmax(0, 1fr);
+  }
+  .bank-layout .bar {
+    padding-inline: 10px;
+  }
+  .bank-main {
+    padding: 32px;
+  }
+}
+@container (max-width:52rem) {
+  .overview-summary,
+  .split {
+    column-gap: 32px;
+  }
+  .balance {
+    padding: 24px;
+  }
+  .records {
+    --date-width: 120px;
+  }
+}
 @media (max-width: 939px) {
+  .bank-main {
+    padding: 32px var(--page-space);
+  }
+
   .menu {
     display: inline-flex;
   }
@@ -640,55 +833,20 @@ main > .auth h1 {
     font-size: 0.875rem;
   }
 }
-@container (max-width:49rem) {
-  .landing,
+
+@container (max-width:40rem) {
   .split,
-  .choices {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .choices {
-    gap: 12px;
-  }
-  .landing {
-    margin: 12px 0 24px;
-    gap: 16px;
-  }
-  .landing .panel {
-    padding: 24px;
-  }
-  .receipt {
-    padding-left: 0;
-  }
-}
-@media (max-width: 44rem) {
-  main.wrap {
-    padding-block: 24px 40px;
-  }
-  h1,
-  .landing .panel h2 {
-    font-size: 1.5rem;
-    margin-bottom: 16px;
-  }
-  h2,
-  legend {
-    font-size: 1.1875rem;
-  }
+  .overview-summary,
   .fields,
   .facts {
     grid-template-columns: minmax(0, 1fr);
     gap: 16px;
   }
-  .panel {
-    padding: 24px;
+  .split {
+    gap: 32px;
   }
-  .balance {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-  }
-  .amount {
-    font-size: clamp(1.625rem, 9vw, 2.25rem);
+  .fields .sm\:col-span-2 {
+    grid-column: auto;
   }
   .facts {
     display: grid;
@@ -698,30 +856,96 @@ main > .auth h1 {
     display: flex;
     justify-content: space-between;
   }
+  .payments {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin-top: 24px;
+  }
   .activity-heading {
+    justify-content: space-between;
     gap: 8px;
-    margin-top: 0;
-    padding: 16px 0;
   }
-  .muted,
-  small {
-    font-size: 0.8125rem;
+  .full-list {
+    order: 3;
+    margin-top: 8px;
+    align-self: flex-start;
   }
-  details.entry summary,
-  .account-row {
-    gap: 8px;
-    font-size: 0.94rem;
+  details.entry summary {
+    grid-template-columns: minmax(0, 1fr) fit-content(45%) auto;
+    grid-template-rows: auto auto;
+    gap: 2px 8px;
+    padding: 10px 0;
   }
   .direction {
     display: none;
   }
-  .landing .panel p {
-    font-size: 1rem;
-    margin: 12px 0 20px;
+  .payee {
+    grid-column: 1;
+    grid-row: 1;
   }
-  .stack > .btn,
-  .landing .btn {
+  .when {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  details.entry summary :is(strong, svg) {
+    grid-row: 1/3;
+  }
+  .receipt {
+    padding-left: 0;
+  }
+  .panel {
+    padding: 20px;
+  }
+  .balance {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    min-height: 0;
+  }
+  .balance .btn {
+    padding-inline: 16px;
+  }
+  .account-list .line {
+    padding-bottom: 4px;
+  }
+  .account-row {
+    padding: 8px 0;
+    min-height: 56px;
+    gap: 8px;
+  }
+  .account-row small {
+    display: inline;
+    margin-left: 8px;
+  }
+  details.entry summary,
+  .account-row {
+    font-size: 0.94rem;
+  }
+  .amount {
+    font-size: clamp(1.625rem, 9vw, 2.25rem);
+  }
+  .stack > .btn {
     width: 100%;
+  }
+}
+@media (max-width: 44rem) {
+  main.wrap,
+  .bank-main {
+    padding-block: 24px 40px;
+  }
+  h1 {
+    font-size: 1.5rem;
+    margin-bottom: 16px;
+  }
+  h2,
+  legend {
+    font-size: 1.1875rem;
+  }
+  .muted,
+  small {
+    font-size: 0.8125rem;
   }
   .tabs {
     margin-bottom: 16px;
@@ -730,8 +954,8 @@ main > .auth h1 {
     font-size: 0.875rem;
     padding: 10px 8px;
   }
-  .fields .sm\:col-span-2 {
-    grid-column: auto;
+  main > :is(.auth, .landing) {
+    padding-top: 16px;
   }
 }
 @media (max-width: 23rem) {
@@ -744,5 +968,11 @@ main > .auth h1 {
   }
   .brand {
     font-size: 1.0625rem;
+  }
+  .balance {
+    padding: 16px;
+  }
+  .balance .btn {
+    padding-inline: 12px;
   }
 }

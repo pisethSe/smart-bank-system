@@ -6,6 +6,8 @@ import {
   ArrowDownLeft,
   ArrowUpRight,
   ArrowRightLeft,
+  ArrowLeftRight,
+  ChevronLeft,
   ChevronRight,
   Download,
   Eye,
@@ -21,67 +23,185 @@ import {
   Action,
   Button,
   Loading,
+  LoadingRows,
   Notice,
   DataList,
   useTask,
 } from "./Controls";
 
-function Balance({
-  account,
-  total,
-  detail,
-}: {
-  account?: Account;
+type AccountView = {
+  bank: Bank;
+  selected?: Account;
   total: number;
-  detail?: boolean;
-}) {
-  const [visible, set] = useState(true);
-  const amount = account?.balance ?? total;
+};
+function AccountSummary({
+  bank,
+  selected,
+  total,
+  overview = false,
+}: AccountView & { overview?: boolean }) {
+  const [visible, setVisible] = useState(true);
+  const [expanded, setExpanded] = useState(false);
+  const { accounts } = bank;
+  const single = accounts.length === 1;
+  const current = selected ?? (single ? accounts[0] : undefined);
+  const detail = !overview && !!selected;
+  const hasList = !detail && (!single || !overview);
+  const canTransfer = current
+    ? current.status === "active"
+    : accounts.some((a) => a.status === "active");
+  const amount = current?.balance ?? total;
+  const preview = accounts.slice(0, 3);
+  if (selected && !preview.includes(selected))
+    preview[preview.length - 1] = selected;
+  const rows = overview && !expanded ? preview : accounts;
+  const transferHref = "/transfer" + (current ? "?account=" + current.id : "");
   return (
-    <section className="panel balance" aria-label="Account balance">
-      <div>
-        {account && !detail && <h2>{label(account)}</h2>}
-        <div className="flex items-center gap-2">
-          <span>
-            {account
-              ? account.status === "active"
-                ? "Available balance"
-                : "Frozen balance"
-              : "Total balance"}
-          </span>
-          <button
-            aria-label={visible ? "Hide balance" : "Show balance"}
-            onClick={() => set(!visible)}
-            className="eye"
+    <div className="overview-summary">
+      <section className="panel balance" aria-label="Account balance">
+        <div>
+          <div className="flex items-center gap-2">
+            <strong>
+              {detail
+                ? current?.status === "active"
+                  ? "Available balance"
+                  : "Frozen balance"
+                : current
+                  ? label(current)
+                  : "All accounts"}
+            </strong>
+            <button
+              aria-label={visible ? "Hide balance" : "Show balance"}
+              onClick={() => setVisible(!visible)}
+              className="eye"
+            >
+              {visible ? <Eye size={18} /> : <EyeOff size={18} />}
+            </button>
+          </div>
+          <motion.strong
+            className="amount"
+            key={String(visible) + amount}
+            initial={{ opacity: 0.7, y: 3 }}
+            animate={{ opacity: 1, y: 0 }}
           >
-            {visible ? <Eye size={18} /> : <EyeOff size={18} />}
-          </button>
+            {visible ? money(amount) : "••••••"}
+          </motion.strong>
         </div>
-        <motion.strong
-          className="amount"
-          key={String(visible) + amount}
-          initial={{ opacity: 0.7, y: 3 }}
-          animate={{ opacity: 1, y: 0 }}
+        {detail ? (
+          <Action href={"/transactions?account=" + selected.id}>
+            View transactions
+          </Action>
+        ) : overview ? (
+          canTransfer && (
+            <Link className="btn" href={transferHref}>
+              <ArrowLeftRight size={18} />
+              Transfer
+            </Link>
+          )
+        ) : (
+          canTransfer && (
+            <Action href="/accounts?action=create">Open account</Action>
+          )
+        )}
+      </section>
+      {hasList ? (
+        <section
+          className="account-list"
+          aria-label={overview ? "Choose an account" : "Account details"}
         >
-          {visible ? money(amount) : "••••••"}
-        </motion.strong>
-      </div>
-      <Action
-        href={
-          detail
-            ? "/transactions?account=" + account?.id
-            : account
-              ? "/accounts?account=" + account.id
-              : "/accounts"
-        }
-      >
-        {detail
-          ? "View transactions"
-          : account
-            ? "Account details"
-            : "View accounts"}
-      </Action>
-    </section>
+          {overview && (
+            <div className="line">
+              {selected ? (
+                <Link className="link" href="/overview">
+                  <ChevronLeft size={17} /> All accounts
+                </Link>
+              ) : (
+                <h2>Accounts</h2>
+              )}
+              <Link
+                className="link"
+                href={
+                  selected ? "/accounts?account=" + selected.id : "/accounts"
+                }
+              >
+                {selected ? "Account details" : "View accounts"}
+                <ChevronRight size={17} />
+              </Link>
+            </div>
+          )}
+          {rows.map((a) => (
+            <Link
+              className="account-row"
+              key={a.id}
+              aria-current={selected?.id === a.id ? "page" : undefined}
+              href={(overview ? "/overview" : "/accounts") + "?account=" + a.id}
+            >
+              <span className="grow">
+                {capital(a.type)}
+                <small>•••• {a.number.slice(-4)}</small>
+                {a.status !== "active" && (
+                  <small className="text-amber-900">{capital(a.status)}</small>
+                )}
+              </span>
+              {!single && (
+                <strong>{visible ? money(a.balance) : "••••••"}</strong>
+              )}
+              <ChevronRight size={17} />
+            </Link>
+          ))}
+          {overview && accounts.length > 3 && (
+            <button
+              className="link self-start"
+              aria-expanded={expanded}
+              onClick={() => setExpanded(!expanded)}
+            >
+              {expanded ? "Show fewer accounts" : "Show all accounts"}
+            </button>
+          )}
+        </section>
+      ) : (
+        current && (
+          <section>
+            <div className="line">
+              <h2>{overview ? "Account terms" : "Account details"}</h2>
+              {overview ? (
+                <Link className="link" href={"/accounts?account=" + current.id}>
+                  Account details
+                  <ChevronRight size={17} />
+                </Link>
+              ) : (
+                canTransfer && (
+                  <Link className="link" href={transferHref}>
+                    <ArrowLeftRight size={17} />
+                    Transfer money
+                  </Link>
+                )
+              )}
+            </div>
+            <DataList
+              data={{
+                ...(detail ? { "Account number": current.number } : {}),
+                "Interest rate": current.interest_bps / 100 + "%",
+                Opened: day(current.created_at),
+                ...(detail || current.status !== "active"
+                  ? { Status: capital(current.status) }
+                  : {}),
+              }}
+            />
+          </section>
+        )
+      )}
+      {overview && current && !single && (
+        <div className="facts">
+          <span>
+            Interest rate <b>{current.interest_bps / 100}%</b>
+          </span>
+          <span>
+            Opened <b>{day(current.created_at)}</b>
+          </span>
+        </div>
+      )}
+    </div>
   );
 }
 function Receipt({ entry: e }: { entry: Entry }) {
@@ -114,15 +234,13 @@ function Receipt({ entry: e }: { entry: Entry }) {
             event.preventDefault();
         }}
       >
+        <small className="when">{day(e.created_at)}</small>
         <span className={credit ? "direction credit" : "direction"}>
           <Icon size={18} />
         </span>
-        <span className="grow min-w-0">
+        <span className="payee">
           {e.description}
-          <small>
-            {day(e.created_at)}
-            {e.direction === "internal" ? " between your accounts" : ""}
-          </small>
+          {e.direction === "internal" && <small>Between your accounts</small>}
           {e.status !== "completed" && (
             <small className="text-amber-900">{capital(e.status)}</small>
           )}
@@ -146,10 +264,12 @@ function Activity({
   bank,
   selected,
   history,
+  refreshing,
 }: {
   bank: Bank;
   selected?: Account;
   history: boolean;
+  refreshing?: boolean;
 }) {
   const query = useSearchParams();
   const page = Math.max(1, Number(query.get("page") || 1));
@@ -165,7 +285,7 @@ function Activity({
     query.get("sort")
   );
   return (
-    <section aria-label="Activity">
+    <section aria-label="Activity" className={history ? undefined : "payments"}>
       {history ? (
         <form className="filters" action="/transactions" key={query.toString()}>
           {selected && (
@@ -209,94 +329,54 @@ function Activity({
           <span className="muted">Last 30 days</span>
         </div>
       )}
-      {!bank.entries.length && (
-        <p className="empty">
-          {history
-            ? page > 1
-              ? "No more transactions."
-              : filtered
-                ? "No matching transactions."
-                : "No transactions yet."
-            : "No transactions in the last 30 days."}
-        </p>
+      {!history && (
+        <Link className="link full-list" href={all}>
+          View all transactions
+          <ChevronRight size={17} />
+        </Link>
       )}
-      {bank.entries.map((entry) => (
-        <Receipt key={entry.reference} entry={entry} />
-      ))}
-      <div className="line mt-5">
-        {history ? (
-          <>
-            {page > 1 && <Link href={link(page - 1)}>Previous page</Link>}
-            {bank.more && <Link href={link(page + 1)}>Next page</Link>}
-          </>
+      <div className="records" aria-busy={refreshing}>
+        {refreshing ? (
+          <div role="status">
+            <LoadingRows count={5} />
+            <span className="sr-only">Loading transactions</span>
+          </div>
         ) : (
-          <Link className="link" href={all}>
-            View all transactions
-            <ChevronRight size={17} />
-          </Link>
+          <>
+            {!bank.entries.length && (
+              <p className="empty">
+                {history
+                  ? page > 1
+                    ? "No more transactions."
+                    : filtered
+                      ? "No matching transactions."
+                      : "No transactions yet."
+                  : "No transactions in the last 30 days."}
+              </p>
+            )}
+            {bank.entries.map((entry) => (
+              <Receipt key={entry.reference} entry={entry} />
+            ))}
+            {history && (page > 1 || bank.more) && (
+              <nav className="line mt-5" aria-label="Transaction pages">
+                {page > 1 && (
+                  <Link className="link" href={link(page - 1)}>
+                    <ChevronLeft size={17} />
+                    Previous page
+                  </Link>
+                )}
+                {bank.more && (
+                  <Link className="link ml-auto" href={link(page + 1)}>
+                    Next page
+                    <ChevronRight size={17} />
+                  </Link>
+                )}
+              </nav>
+            )}
+          </>
         )}
       </div>
     </section>
-  );
-}
-function AccountList({
-  bank,
-  selected,
-  total,
-}: {
-  bank: Bank;
-  selected?: Account;
-  total: number;
-}) {
-  if (selected)
-    return (
-      <>
-        <Link href="/accounts">All accounts</Link>
-        <h1 className="mt-4">{label(selected)}</h1>
-        <Balance account={selected} total={total} detail />
-        <DataList
-          data={{
-            "Account number": selected.number,
-            "Interest rate": selected.interest_bps / 100 + "%",
-            Opened: day(selected.created_at),
-            Status: capital(selected.status),
-          }}
-        />
-        {selected.status === "active" && (
-          <Link className="link mt-5" href={"/transfer?account=" + selected.id}>
-            Transfer money
-            <ChevronRight size={16} />
-          </Link>
-        )}
-      </>
-    );
-  return (
-    <>
-      <div className="line mb-6">
-        <h1>Accounts</h1>
-        <Action href="/accounts?action=create">Open account</Action>
-      </div>
-      {bank.accounts.length > 1 && (
-        <section className="panel">
-          <h2>Total balance</h2>
-          <strong className="amount">{money(total)}</strong>
-        </section>
-      )}
-      {bank.accounts.map((a) => (
-        <Link
-          className="account-row"
-          key={a.id}
-          href={"/accounts?account=" + a.id}
-        >
-          <span className="grow">
-            {label(a)}
-            {a.status !== "active" && <small>{capital(a.status)}</small>}
-          </span>
-          <strong>{money(a.balance)}</strong>
-          <ChevronRight size={18} />
-        </Link>
-      ))}
-    </>
   );
 }
 function Payment({
@@ -361,15 +441,27 @@ function Payment({
   const summary = {
     From: label(from),
     To: destination,
-    Amount: money(value || 0),
     ...(review?.description ? { Description: review.description } : {}),
   };
+  const paymentSummary = (
+    <div className="overview-summary payment-summary">
+      <section className="panel balance">
+        <div>
+          <strong>{opening ? "Initial deposit" : "Transfer amount"}</strong>
+          <span className="amount">{money(value || 0)}</span>
+        </div>
+      </section>
+      <DataList
+        data={result ? { ...summary, Reference: result.reference } : summary}
+      />
+    </div>
+  );
   if (result)
     return (
       <>
         <h1>{opening ? "Account opened" : "Transfer complete"}</h1>
-        <DataList data={{ ...summary, Reference: result.reference }} />
-        <div className="line mt-6">
+        {paymentSummary}
+        <div className="actions mt-6">
           <Action
             href={
               result.account
@@ -395,7 +487,7 @@ function Payment({
       <Notice message={error} />
       {review && (
         <section>
-          <DataList data={summary} />
+          {paymentSummary}
           <div className="actions mt-6">
             <Button onClick={confirm} disabled={busy}>
               {busy
@@ -418,7 +510,7 @@ function Payment({
         </section>
       )}
       <form
-        className={review ? "hidden" : "stack"}
+        className={review ? "hidden" : opening ? "split" : "task"}
         onSubmit={submit}
         onChange={() => {
           ref.current = "";
@@ -452,13 +544,19 @@ function Payment({
             </div>
           </fieldset>
         )}
-        <div className="fields">
+        <div className="stack payment-fields">
+          {opening && <h2>Funding</h2>}
           <label>
             From account
             <select
               name="from"
               value={source}
-              onChange={(e) => setSource(Number(e.target.value))}
+              onChange={(e) => {
+                const url = new URL(location.href);
+                url.searchParams.set("account", e.target.value);
+                history.replaceState(null, "", url);
+                setSource(Number(e.target.value));
+              }}
             >
               {accounts.map((a) => (
                 <option key={a.id} value={a.id}>
@@ -521,12 +619,19 @@ function Payment({
               <input name="description" maxLength={100} />
             </label>
           )}
-        </div>
-        <div className="actions">
-          <Button disabled={invalid}>
-            {opening ? "Review account" : "Review transfer"}
-          </Button>
-          <Link href={opening ? "/accounts" : "/overview"}>Cancel</Link>
+          <div className="actions">
+            <Button disabled={invalid}>
+              {opening ? "Review account" : "Review transfer"}
+            </Button>
+            <Link
+              href={
+                (opening ? "/accounts" : "/overview") +
+                (selected ? "?account=" + selected.id : "")
+              }
+            >
+              Cancel
+            </Link>
+          </div>
         </div>
       </form>
     </>
@@ -556,7 +661,7 @@ export default function Banking({
         <Link href="/accounts">View accounts</Link>
       </>
     );
-  if (!bank) return <Loading />;
+  if (!bank) return <Loading path={path} />;
   const selected = bank.accounts.find((a) => String(a.id) === account);
   const total = bank.accounts.reduce((sum, a) => sum + a.balance, 0);
   if (
@@ -581,7 +686,18 @@ export default function Banking({
       </>
     );
   if (path === "/accounts")
-    return <AccountList bank={bank} selected={selected} total={total} />;
+    return (
+      <>
+        {selected && (
+          <Link className="link mb-2" href="/accounts">
+            <ChevronLeft size={17} />
+            All accounts
+          </Link>
+        )}
+        <h1>{selected ? label(selected) : "Accounts"}</h1>
+        <AccountSummary bank={bank} selected={selected} total={total} />
+      </>
+    );
   const current =
     selected ||
     (!history && bank.accounts.length === 1 ? bank.accounts[0] : undefined);
@@ -597,7 +713,7 @@ export default function Banking({
   return (
     <>
       <h1>{history ? "Transactions" : "Account overview"}</h1>
-      {(bank.accounts.length > 1 || (history && selected)) && (
+      {history && (bank.accounts.length > 1 || selected) && (
         <Tabs
           label="Choose an account"
           active={account || ""}
@@ -612,27 +728,19 @@ export default function Banking({
         />
       )}
       {!history && (
-        <>
-          <Balance account={current} total={total} />
-          {current && (
-            <div className="facts">
-              <span>
-                Interest rate <b>{current.interest_bps / 100}%</b>
-              </span>
-              <span>
-                Opened <b>{day(current.created_at)}</b>
-              </span>
-            </div>
-          )}
-        </>
+        <AccountSummary
+          bank={bank}
+          selected={selected}
+          total={total}
+          overview
+        />
       )}
-      {refreshing ? (
-        <div role="status" className="h-40 mt-8 rounded bg-slate-50">
-          <span className="sr-only">Loading transactions</span>
-        </div>
-      ) : (
-        <Activity bank={bank} selected={current} history={history} />
-      )}
+      <Activity
+        bank={bank}
+        selected={current}
+        history={history}
+        refreshing={refreshing}
+      />
     </>
   );
 }

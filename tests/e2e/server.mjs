@@ -37,7 +37,7 @@ const server = spawn(
     "serve",
     "--no-reload",
     "--host=127.0.0.1",
-    "--port=8000",
+    "--port=" + (process.env.TEST_API_PORT || "8000"),
     "--tries=1",
   ],
   options,

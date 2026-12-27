@@ -1,6 +1,6 @@
 # SmartBank
 
-[pisethSe](https://github.com/pisethSe) maintains this local banking application. It uses Laravel 13.49 with SQLite, Next.js 16.5 with TypeScript, and Tailwind CSS 4. The [original design audit](UI-AUDIT.md) explains the balance-first layout.
+[pisethSe](https://github.com/pisethSe) maintains this local banking application. It uses Laravel 13.49 with SQLite, Next.js 16.5 with TypeScript, and Tailwind CSS 4. The [interface review](DESIGN-REVIEW.md) covers the current layout. The [original design audit](UI-AUDIT.md) covers the earlier PHP version.
 
 ## Run locally
 
@@ -33,6 +33,7 @@ From the project root run `npm run api` in one terminal and `npm run dev -- --ho
 
 - **Access** — Register, sign in, edit your profile, reset a password and sign out. Laravel handles sessions, role checks, throttling and CSRF protection. The default mail driver writes reset links to `backend/storage/logs/laravel.log`. Keep this file private. Email delivery needs a configured mail transport.
 - **Banking** — New customers start with a zero-balance savings account. Additional accounts require funding from an existing active account. Transfers only move balances within the local SmartBank database. The ledger stores integer cents and records both sides of a transfer in one transaction. Repeating an identical request reference returns the prior result.
+- **Overview** — Compare balances, hide them together or select a row to narrow activity. Transfer carries the selected account into the form. Hiding balances leaves recent transaction amounts visible.
 - **Activity** — Select an account, search, filter, sort or page through transactions. These selections survive reloads. Expand a row for the reference, amounts and a transparent PNG receipt.
 - **Investor tools** — Explore the example revenue series with the pointer, slider or arrow keys. Download a transparent SVG or the sample CSV. Adjust investment assumptions, filter the report index or save a partnership application locally. The original project supplies illustrative figures and document names only. Live feeds, verified compliance evidence and the underlying report files are unavailable.
 - **Interaction** — Press feedback, tab selection and chart tracking use spring motion with the operating system's reduced-motion preference. The application keeps the native pointer.
@@ -41,7 +42,7 @@ From the project root run `npm run api` in one terminal and `npm run dev -- --ho
 
 See [the verification report](VERIFICATION.md) for the tested environment, results and limitations.
 
-After setup, stop local servers so ports 8000 and 3100 are available. Use the default API origin for browser tests. Install the Playwright browser once with `npx playwright install chromium` or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed Chromium executable.
+After setup, stop local servers so ports 8000 and 3100 are available. To change the API port, set the same loopback origin before the build and browser tests, for example with `export API_ORIGIN=http://127.0.0.1:8578`. Install the Playwright browser once with `npx playwright install chromium` or set `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` to an installed Chromium executable.
 
 ```sh
 cd backend

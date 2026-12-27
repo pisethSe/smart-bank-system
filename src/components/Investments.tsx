@@ -3,7 +3,16 @@ import { useSearchParams, useRouter } from "next/navigation";
 import { useState, useEffect, useRef } from "react";
 import type { FormEvent } from "react";
 import { motion } from "motion/react";
-import { Download } from "lucide-react";
+import {
+  Download,
+  LayoutDashboard,
+  ChartLine,
+  BriefcaseBusiness,
+  Globe,
+  ShieldCheck,
+  Handshake,
+  Files,
+} from "lucide-react";
 import { api, fields, useLoad } from "@/lib/api";
 import { exportChart, download } from "@/lib/export";
 import { day, estimate, money, points, capital } from "@/lib/model";
@@ -15,19 +24,27 @@ import {
   Disclosure,
   Loading,
   Notice,
-  Tabs,
   useTask,
 } from "./Controls";
 
-const tabs = {
-  overview: "Overview",
-  performance: "Financial performance",
-  opportunities: "Opportunities",
-  market: "Market analysis",
-  compliance: "Compliance",
-  partnership: "Partnerships",
-  reports: "Reports",
+const sections = {
+  overview: { name: "Overview", Icon: LayoutDashboard },
+  performance: { name: "Financial performance", Icon: ChartLine },
+  opportunities: { name: "Opportunities", Icon: BriefcaseBusiness },
+  market: { name: "Market analysis", Icon: Globe },
+  compliance: { name: "Compliance", Icon: ShieldCheck },
+  partnership: { name: "Partnerships", Icon: Handshake },
+  reports: { name: "Reports", Icon: Files },
 };
+export function investorSection(key: string | null) {
+  return key && Object.hasOwn(sections, key)
+    ? (key as keyof typeof sections)
+    : "overview";
+}
+export const investorLinks = Object.entries(sections).map(([value, item]) => ({
+  ...item,
+  href: "/investor?section=" + value,
+}));
 function Revenue({ revenue }: { revenue: Investor["revenue"] }) {
   const chart = useRef<SVGSVGElement>(null);
   const [index, choose] = useState(revenue.data.length - 1);
@@ -37,12 +54,12 @@ function Revenue({ revenue }: { revenue: Investor["revenue"] }) {
   return (
     <section className="chart">
       <div className="line">
-        <h2>Monthly revenue</h2>
+        <h2>Monthly revenue ($M)</h2>
         <output aria-live="polite">
           {revenue.labels[index]} {money(revenue.data[index] * 100)} million
         </output>
       </div>
-      <p className="muted">Millions of dollars</p>
+
       <svg
         ref={chart}
         viewBox="0 0 600 260"
@@ -138,7 +155,7 @@ function Calculator() {
   const total = estimate(+amount, +years, +rate);
   const valid = amount && rate && years && total !== null;
   return (
-    <section className="stack mt-8">
+    <section className="stack calculator">
       <h2>Investment calculator</h2>
       <div className="fields">
         <label>
@@ -206,7 +223,7 @@ function Partnership({ data, csrf }: { data: Investor; csrf: string }) {
     });
   }
   return (
-    <>
+    <div className={data.applications.length ? "split" : "task"}>
       {saved ? (
         <Notice ok message={"Application " + saved + " saved in SmartBank."} />
       ) : (
@@ -245,7 +262,7 @@ function Partnership({ data, csrf }: { data: Investor; csrf: string }) {
         </form>
       )}
       {!!data.applications.length && (
-        <section className="mt-8">
+        <section>
           <h2>Previous applications</h2>
           {data.applications.map((a) => (
             <div className="line row" key={a.id}>
@@ -258,7 +275,7 @@ function Partnership({ data, csrf }: { data: Investor; csrf: string }) {
           ))}
         </section>
       )}
-    </>
+    </div>
   );
 }
 function Reports({ data }: { data: Investor }) {
@@ -335,38 +352,25 @@ function Reports({ data }: { data: Investor }) {
 }
 export default function Investments({ csrf }: { csrf: string }) {
   const router = useRouter();
-  const key = useSearchParams().get("section") || "overview";
-  const section = Object.hasOwn(tabs, key)
-    ? (key as keyof typeof tabs)
-    : "overview";
+  const section = investorSection(useSearchParams().get("section"));
   const { data, error } = useLoad<Investor>("investor");
   useEffect(() => {
     const name = location.hash.slice(1);
-    if (Object.hasOwn(tabs, name)) router.replace("/investor?section=" + name);
+    if (Object.hasOwn(sections, name))
+      router.replace("/investor?section=" + name);
   }, [router]);
-  if (!data) return <Loading error={error} />;
+  if (!data) return <Loading path="/investor" error={error} />;
   const { portfolio, opportunities, market, performance } = data;
   return (
     <>
-      <h1>{section === "overview" ? "Investor overview" : tabs[section]}</h1>
-      <Tabs
-        active={section}
-        label="Investor sections"
-        items={Object.entries(tabs).map(([value, name]) => ({
-          value,
-          name,
-          href: "/investor?section=" + value,
-        }))}
-      />
+      <h1>
+        {section === "overview" ? "Investor overview" : sections[section].name}
+      </h1>
       {["overview", "performance", "opportunities", "market"].includes(
         section,
-      ) && (
-        <p className="notice">
-          These figures are examples. Live financial data is unavailable.
-        </p>
-      )}
+      ) && <p className="notice">Sample figures. Live data is unavailable.</p>}
       {section === "overview" && (
-        <>
+        <div className="overview-summary">
           <section className="balance panel">
             <div>
               <h2>Portfolio value</h2>
@@ -378,17 +382,19 @@ export default function Investments({ csrf }: { csrf: string }) {
               Financial performance
             </Action>
           </section>
-          <h2 className="mt-7">Selected investments</h2>
-          {portfolio.investments.map((a) => (
-            <div key={a.name} className="line row">
-              <span>
-                {a.name}
-                <small>{day(a.date)}</small>
-              </span>
-              <strong>{money(a.amount * 100)}</strong>
-            </div>
-          ))}
-        </>
+          <section>
+            <h2>Selected investments</h2>
+            {portfolio.investments.map((a) => (
+              <div key={a.name} className="line row">
+                <span>
+                  {a.name}
+                  <small>{day(a.date)}</small>
+                </span>
+                <strong>{money(a.amount * 100)}</strong>
+              </div>
+            ))}
+          </section>
+        </div>
       )}
       {section === "performance" && (
         <div className="split">
@@ -423,15 +429,18 @@ export default function Investments({ csrf }: { csrf: string }) {
         </div>
       )}
       {section === "opportunities" && (
-        <>
-          {opportunities.map((o) => (
-            <Disclosure key={o.type} title={o.type}>
-              <p>{o.description}</p>
-              {money(o.range[0] * 100)} to {money(o.range[1] * 100)}
-            </Disclosure>
-          ))}
+        <div className="split">
+          <section>
+            <h2>Investment options</h2>
+            {opportunities.map((o) => (
+              <Disclosure key={o.type} title={o.type}>
+                <p>{o.description}</p>
+                {money(o.range[0] * 100)} to {money(o.range[1] * 100)}
+              </Disclosure>
+            ))}
+          </section>
           <Calculator />
-        </>
+        </div>
       )}
       {section === "market" && (
         <div className="split">
@@ -460,7 +469,7 @@ export default function Investments({ csrf }: { csrf: string }) {
         </div>
       )}
       {section === "compliance" && (
-        <p>No verified compliance documents are available.</p>
+        <p className="empty">No verified compliance documents are available.</p>
       )}
       {section === "partnership" && <Partnership data={data} csrf={csrf} />}
       {section === "reports" && <Reports data={data} />}

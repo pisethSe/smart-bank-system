@@ -3,13 +3,25 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
-import { ChevronDown, Landmark, Menu, X } from "lucide-react";
+import {
+  ChevronDown,
+  Landmark,
+  Menu,
+  X,
+  LayoutDashboard,
+  Wallet,
+  List,
+  ArrowLeftRight,
+  Eye,
+  EyeOff,
+  type LucideIcon,
+} from "lucide-react";
 import { api, fields, useLoad } from "@/lib/api";
 import { investor } from "@/lib/model";
 import type { Session, User } from "@/lib/model";
-import { Button, Loading, Motion, Notice, Action, useTask } from "./Controls";
+import { Button, Loading, Motion, Notice, useTask } from "./Controls";
 import Banking from "./Banking";
-import Investments from "./Investments";
+import Investments, { investorSection, investorLinks } from "./Investments";
 
 function home(user: User) {
   return investor(user) ? "/investor" : "/overview";
@@ -27,29 +39,45 @@ function Header({
   const dialog = useRef<HTMLDialogElement>(null);
   const profile = useRef<HTMLDetailsElement>(null);
   const { busy, error, run } = useTask();
-  const links = !user
+  const search = useSearchParams();
+  const isInvestor = user && investor(user);
+  const navTitle = isInvestor ? "Investor sections" : "Main";
+  const active =
+    isInvestor && path === "/investor"
+      ? path + "?section=" + investorSection(search.get("section"))
+      : path;
+  const links: { name: string; href: string; Icon?: LucideIcon }[] = !user
     ? [
-        ["Personal banking", "/#customers"],
-        ["Investors", "/#investor-portal"],
+        { name: "Personal banking", href: "/#customers" },
+        { name: "Investors", href: "/#investor-portal" },
       ]
     : user.role === "customer"
       ? [
-          ["Overview", "/overview"],
-          ["Accounts", "/accounts"],
-          ["Transactions", "/transactions"],
-          ["Transfer", "/transfer"],
+          { name: "Overview", href: "/overview", Icon: LayoutDashboard },
+          { name: "Accounts", href: "/accounts", Icon: Wallet },
+          { name: "Transactions", href: "/transactions", Icon: List },
+          { name: "Transfer", href: "/transfer", Icon: ArrowLeftRight },
         ]
-      : [["Overview", home(user)]];
-  const nav = links.map(([name, href]) => (
-    <Link
-      key={name}
-      href={href}
-      aria-current={path === href ? "page" : undefined}
-      onClick={() => dialog.current?.close()}
-    >
-      {name}
-    </Link>
-  ));
+      : isInvestor
+        ? investorLinks
+        : [{ name: "Overview", href: home(user), Icon: LayoutDashboard }];
+  const nav = links.map(({ name, href, Icon }) =>
+    user ? (
+      <Link
+        key={name}
+        href={href}
+        aria-current={active === href ? "page" : undefined}
+        onClick={() => dialog.current?.close()}
+      >
+        {Icon && <Icon size={18} />}
+        {name}
+      </Link>
+    ) : (
+      <a key={href} href={href} onClick={() => dialog.current?.close()}>
+        {name}
+      </a>
+    ),
+  );
   useEffect(() => {
     const outside = (event: Event) => {
       if (profile.current && !profile.current.contains(event.target as Node))
@@ -111,7 +139,7 @@ function Header({
             <Landmark size={26} strokeWidth={2.3} />
             SmartBank
           </Link>
-          <nav className="wide" aria-label="Main">
+          <nav className="wide" aria-label={navTitle}>
             {nav}
           </nav>
           <div className="flex items-center gap-2">
@@ -126,7 +154,9 @@ function Header({
                       .join("")
                       .toUpperCase()}
                   </span>
-                  <span className="wide">{user.name}</span>
+                  <span className="wide truncate" title={user.name}>
+                    {user.name}
+                  </span>
                   <ChevronDown className="wide" size={16} />
                 </summary>
                 <div className="popover">{actions}</div>
@@ -170,7 +200,7 @@ function Header({
               <X />
             </button>
           </div>
-          <nav>
+          <nav aria-label={navTitle}>
             {nav}
             {user ? (
               actions
@@ -319,6 +349,7 @@ function AuthForm({
   const [saved, setSaved] = useState(false);
   const search = useSearchParams();
   const register = path === "/register";
+  const [showPassword, setShowPassword] = useState(false);
   const editing = !!user;
   const action = editing
     ? "Save changes"
@@ -338,8 +369,9 @@ function AuthForm({
         editing ? "PATCH" : "POST",
       ).catch((err) => {
         form
-          .querySelectorAll("input[type=password]")
+          .querySelectorAll("input[autocomplete$=password]")
           .forEach((e) => ((e as HTMLInputElement).value = ""));
+        setShowPassword(false);
         throw err;
       });
       if (updated.user) {
@@ -373,28 +405,41 @@ function AuthForm({
           <>
             <label>
               Username
-              <input name="username" autoComplete="username" required />
-            </label>
-            <label>
-              Password
               <input
-                type="password"
-                name="password"
-                autoComplete="current-password"
+                name="username"
+                id="current-username"
+                autoComplete="username"
                 required
               />
             </label>
+            <div>
+              <label htmlFor="current-password">Password</label>
+              <div className="password-field">
+                <input
+                  id="current-password"
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  autoComplete="current-password"
+                  required
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword(!showPassword)}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
+              </div>
+              <Link href="/recover" className="link">
+                Forgot your password?
+              </Link>
+            </div>
           </>
         )}
         <Notice message={error} />
         {saved && <Notice ok message="Profile saved." />}
         <Button disabled={busy}>{busy ? "Please wait…" : action}</Button>
       </form>
-      {!editing && !register && (
-        <Link href="/recover" className="link mt-2">
-          Forgot your password?
-        </Link>
-      )}
     </section>
   );
 }
@@ -496,18 +541,11 @@ function Landing({ form }: { form: React.ReactNode }) {
     return () => window.removeEventListener("hashchange", sync);
   }, []);
   return (
-    <>
-      <div className="landing">
-        {form}
-        <section id="customers" className="panel">
-          <h2>Personal banking</h2>
-          <p>
-            Check your balance, review transactions and transfer money between
-            SmartBank accounts.
-          </p>
-          <Action href="/register">Open a savings account</Action>
-        </section>
-      </div>
+    <div className="landing" id="customers">
+      {form}
+      <Link className="btn secondary" href="/register">
+        Open a savings account
+      </Link>
       <details
         className="disclosure"
         ref={portal}
@@ -524,14 +562,16 @@ function Landing({ form }: { form: React.ReactNode }) {
           <ChevronDown size={18} />
         </summary>
         <div className="pb-4">
-          Use your investor account to view reports and partnership
-          opportunities.
           <p>
-            <Link href="/login">Investor sign-in</Link>
+            Use your investor username and password to view reports and
+            partnerships.
           </p>
+          <a href="#current-username" className="link">
+            Investor sign-in
+          </a>
         </div>
       </details>
-    </>
+    </div>
   );
 }
 
@@ -551,12 +591,21 @@ export default function App({ path }: { path: string }) {
   useEffect(() => {
     if (data && destination) router.replace(destination);
   }, [data, destination, router]);
-  if (!session || destination)
+  if (!session || destination) {
+    const workspace = !guest && !error;
     return (
-      <main className="wrap">
-        <Loading error={error} />
-      </main>
+      <div className={workspace ? "bank-layout" : undefined}>
+        {!error && (
+          <div className="site" aria-hidden="true">
+            <div className="bar" />
+          </div>
+        )}
+        <main className={workspace ? "bank-main" : "wrap"}>
+          <Loading path={path} error={error} />
+        </main>
+      </div>
     );
+  }
   const form = (
     <AuthForm key={path} session={session} path={path} onSave={setProfile} />
   );
@@ -584,10 +633,12 @@ export default function App({ path }: { path: string }) {
     );
   return (
     <Motion>
-      <Header path={path} user={user || null} csrf={session.csrf} />
-      <main className="wrap" id="main" tabIndex={-1}>
-        {content}
-      </main>
+      <div className={user ? "bank-layout" : undefined}>
+        <Header path={path} user={user || null} csrf={session.csrf} />
+        <main className={user ? "bank-main" : "wrap"} id="main" tabIndex={-1}>
+          {content}
+        </main>
+      </div>
     </Motion>
   );
 }

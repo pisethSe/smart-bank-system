@@ -1,6 +1,10 @@
 import { defineConfig } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 process.env.DEMO_PASSWORD ??= randomUUID();
+// Use the same local origin that Next.js embeds at build time.
+const origin = process.env.API_ORIGIN || "http://127.0.0.1:8000";
+if (!/^http:\/\/127\.0\.0\.1:\d+$/.test(origin))
+  throw new Error("Run end-to-end tests against a loopback API with a port.");
 export default defineConfig({
   testDir: "./tests/e2e",
   workers: 1,
@@ -19,7 +23,8 @@ export default defineConfig({
   webServer: [
     {
       command: "node tests/e2e/server.mjs",
-      url: "http://127.0.0.1:8000/up",
+      url: origin + "/up",
+      env: { TEST_API_PORT: new URL(origin).port },
       reuseExistingServer: false,
     },
     {
